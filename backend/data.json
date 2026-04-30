@@ -1,0 +1,675 @@
+{
+  "vehicles": [
+    {
+      "id": 1777517417902,
+      "date": "Thu Apr 30 2026",
+      "fullName": "Hassan",
+      "phone": "983227667",
+      "email": "hassanraza@gmail.com",
+      "plate": "GJ05-HR-0786",
+      "makeModel": "Honda Civic",
+      "mileage": "1789",
+      "complaint": "1st Service and diagnostic checkup",
+      "time": "08:20 AM",
+      "checkinTimestamp": 1777517417902,
+      "status": "DELIVERED",
+      "statusHistory": [
+        {
+          "status": "CHECKED_IN",
+          "time": "08:20 AM"
+        },
+        {
+          "status": "ADVISOR_ASSIGNED",
+          "time": "08:20 AM"
+        },
+        {
+          "status": "IN_SERVICE",
+          "time": "08:21 AM"
+        },
+        {
+          "status": "QC_PENDING",
+          "time": "08:22 AM"
+        },
+        {
+          "status": "READY_FOR_DELIVERY",
+          "time": "08:22 AM"
+        },
+        {
+          "status": "DELIVERED",
+          "time": "08:36 AM"
+        }
+      ],
+      "assignedAdvisor": "Vinod Khanna",
+      "works": [
+        {
+          "id": 1777517498021,
+          "serviceId": "SRV001",
+          "serviceName": "Regular Oil Change",
+          "partId": "SP008",
+          "partName": "Engine Oil (1L)",
+          "quantity": 1,
+          "partCost": 400,
+          "laborCost": 400,
+          "timestamp": "08:21 AM"
+        },
+        {
+          "id": 1777517509343,
+          "serviceId": "SRV011",
+          "serviceName": "Tire Rotation",
+          "partId": "SP006",
+          "partName": "Brake Pad Set (Rear)",
+          "quantity": 1,
+          "partCost": 900,
+          "laborCost": 400,
+          "timestamp": "08:21 AM"
+        },
+        {
+          "id": 1777517521548,
+          "serviceId": "SRV010",
+          "serviceName": "Wheel Alignment",
+          "partId": "SP010",
+          "partName": "Transmission Fluid (1L)",
+          "quantity": 1,
+          "partCost": 450,
+          "laborCost": 1500,
+          "timestamp": "08:22 AM"
+        }
+      ]
+    },
+    {
+      "id": 1777441370269,
+      "date": "Wed Apr 29 2026",
+      "fullName": "Khushi Katariya",
+      "phone": "7862801834",
+      "email": "khushikat3001@gmail.com",
+      "plate": "GJ05-KK-3664",
+      "makeModel": "ActivA",
+      "mileage": "24300",
+      "complaint": "Handle issue",
+      "time": "11:12 AM",
+      "checkinTimestamp": 1777441370269,
+      "status": "DELIVERED",
+      "statusHistory": [
+        {
+          "status": "CHECKED_IN",
+          "time": "11:12 AM"
+        },
+        {
+          "status": "ADVISOR_ASSIGNED",
+          "time": "11:13 AM"
+        },
+        {
+          "status": "QC_PENDING",
+          "time": "11:16 AM"
+        },
+        {
+          "status": "READY_FOR_DELIVERY",
+          "time": "11:16 AM"
+        },
+        {
+          "status": "DELIVERED",
+          "time": "08:36 AM"
+        }
+      ],
+      "assignedAdvisor": "Yashvardhan Dilip Rathore",
+      "works": [
+        {
+          "id": 1777441518239,
+          "serviceId": "SRV010",
+          "serviceName": "Wheel Alignment",
+          "partId": "SP005",
+          "partName": "Brake Pad Set (Front)",
+          "quantity": 1,
+          "partCost": 1200,
+          "laborCost": 1500,
+          "timestamp": "11:15 AM"
+        },
+        {
+          "id": 1777441536683,
+          "serviceId": "SRV002",
+          "serviceName": "Engine Oil Filter Change",
+          "partId": "SP008",
+          "partName": "Engine Oil (1L)",
+          "quantity": 1,
+          "partCost": 400,
+          "laborCost": 200,
+          "timestamp": "11:15 AM"
+        }
+      ]
+    },
+    {
+      "id": 1777432210686,
+      "date": "Wed Apr 29 2026",
+      "fullName": "Dilip",
+      "phone": "9212121212",
+      "email": "dilip@mail.com",
+      "plate": "RJ19-GH-0001",
+      "makeModel": "fortuner",
+      "mileage": "120000",
+      "complaint": "ac not working",
+      "time": "08:40 AM",
+      "checkinTimestamp": 1777432210686,
+      "status": "DELIVERED",
+      "statusHistory": [
+        {
+          "status": "CHECKED_IN",
+          "time": "08:40 AM"
+        },
+        {
+          "status": "ADVISOR_ASSIGNED",
+          "time": "08:40 AM"
+        },
+        {
+          "status": "QC_PENDING",
+          "time": "08:41 AM"
+        },
+        {
+          "status": "READY_FOR_DELIVERY",
+          "time": "08:42 AM"
+        },
+        {
+          "status": "DELIVERED",
+          "time": "08:36 AM"
+        }
+      ],
+      "assignedAdvisor": "Sanat ",
+      "works": [
+        {
+          "id": 1777432289317,
+          "serviceId": "SRV003",
+          "serviceName": "Air Filter Replacement",
+          "partId": "SP002",
+          "partName": "Air Filter",
+          "quantity": 1,
+          "partCost": 250,
+          "laborCost": 300,
+          "timestamp": "08:41 AM"
+        },
+        {
+          "id": 1777432298336,
+          "serviceId": "SRV013",
+          "serviceName": "Radiator Cleaning",
+          "partId": "SP009",
+          "partName": "Coolant (1L)",
+          "quantity": 1,
+          "partCost": 300,
+          "laborCost": 800,
+          "timestamp": "08:41 AM"
+        },
+        {
+          "id": 1777432311196,
+          "serviceId": "SRV018",
+          "serviceName": "Engine Diagnostic Scan",
+          "partId": "SP008",
+          "partName": "Engine Oil (1L)",
+          "quantity": 1,
+          "partCost": 400,
+          "laborCost": 500,
+          "timestamp": "08:41 AM"
+        }
+      ]
+    },
+    {
+      "id": 1777431729541,
+      "date": "Wed Apr 29 2026",
+      "fullName": "vinay",
+      "phone": "9636975584",
+      "email": "vinay@gmail.com",
+      "plate": "GJ05-VP-3664",
+      "makeModel": "Splendor Plus",
+      "mileage": "7743",
+      "complaint": "Engine Oil Burning and smoke issue",
+      "time": "08:32 AM",
+      "checkinTimestamp": 1777431729541,
+      "status": "DELIVERED",
+      "statusHistory": [
+        {
+          "status": "CHECKED_IN",
+          "time": "08:32 AM"
+        },
+        {
+          "status": "ADVISOR_ASSIGNED",
+          "time": "08:33 AM"
+        },
+        {
+          "status": "QC_PENDING",
+          "time": "08:34 AM"
+        },
+        {
+          "status": "READY_FOR_DELIVERY",
+          "time": "08:34 AM"
+        },
+        {
+          "status": "DELIVERED",
+          "time": "08:36 AM"
+        }
+      ],
+      "assignedAdvisor": "mayank",
+      "works": [
+        {
+          "id": 1777431859255,
+          "serviceId": "SRV001",
+          "serviceName": "Regular Oil Change",
+          "partId": "SP001",
+          "partName": "Oil Filter",
+          "quantity": 1,
+          "partCost": 150,
+          "laborCost": 400,
+          "timestamp": "08:34 AM"
+        },
+        {
+          "id": 1777431880096,
+          "serviceId": "SRV012",
+          "serviceName": "Coolant Flush",
+          "partId": "SP009",
+          "partName": "Coolant (1L)",
+          "quantity": 1,
+          "partCost": 300,
+          "laborCost": 1000,
+          "timestamp": "08:34 AM"
+        }
+      ]
+    },
+    {
+      "id": 1777429137583,
+      "date": "Wed Apr 29 2026",
+      "fullName": "Jenil",
+      "phone": "998989888",
+      "email": "jenil@gmail.com",
+      "plate": "GJ-07-HN-9989",
+      "makeModel": "Activia",
+      "mileage": "12000",
+      "complaint": "brakes not working",
+      "time": "07:48 AM",
+      "checkinTimestamp": 1777429137583,
+      "status": "IN_SERVICE",
+      "statusHistory": [
+        {
+          "status": "CHECKED_IN",
+          "time": "07:48 AM"
+        },
+        {
+          "status": "ADVISOR_ASSIGNED",
+          "time": "07:50 AM"
+        },
+        {
+          "status": "IN_SERVICE",
+          "time": "07:51 AM"
+        }
+      ],
+      "assignedAdvisor": "Vinod Khanna"
+    },
+    {
+      "id": 1777262259842,
+      "date": "Mon Apr 27 2026",
+      "fullName": "Ramesh Sir",
+      "phone": "328432843248",
+      "email": "ramesh@mail",
+      "plate": "GJ05-CG-7878",
+      "makeModel": "shine",
+      "mileage": "5000",
+      "complaint": "oil leak of engiene",
+      "time": "09:27 AM",
+      "checkinTimestamp": 1777262259842,
+      "status": "DELIVERED",
+      "statusHistory": [
+        {
+          "status": "CHECKED_IN",
+          "time": "09:27 AM"
+        },
+        {
+          "status": "ADVISOR_ASSIGNED",
+          "time": "09:28 AM"
+        },
+        {
+          "status": "IN_SERVICE",
+          "time": "09:30 AM"
+        },
+        {
+          "status": "READY_FOR_DELIVERY",
+          "time": "09:30 AM"
+        },
+        {
+          "status": "DELIVERED",
+          "time": "08:36 AM"
+        }
+      ],
+      "assignedAdvisor": "Sanat "
+    },
+    {
+      "id": 1777261867824,
+      "date": "Mon Apr 27 2026",
+      "fullName": "Lokendra",
+      "phone": "07976159018",
+      "email": "loki@gmail.com",
+      "plate": "RJ19-CK-2511",
+      "makeModel": "Hyundai i20",
+      "mileage": "17000",
+      "complaint": "Ac not working properly",
+      "time": "09:21 AM",
+      "checkinTimestamp": 1777261867824,
+      "status": "ADVISOR_ASSIGNED",
+      "statusHistory": [
+        {
+          "status": "CHECKED_IN",
+          "time": "09:21 AM"
+        },
+        {
+          "status": "ADVISOR_ASSIGNED",
+          "time": "09:21 AM"
+        }
+      ],
+      "assignedAdvisor": "Vinod Khanna"
+    },
+    {
+      "id": 1777260307540,
+      "date": "Mon Apr 27 2026",
+      "fullName": "Yashvardhan Dilip Rathore",
+      "phone": "+918160633620",
+      "email": "yvsr.36@gmail.com",
+      "plate": "GJ05-MH-6780",
+      "makeModel": "Hero Maestro",
+      "mileage": "64363",
+      "complaint": "Noise from break pads",
+      "time": "08:55 AM",
+      "status": "IN_SERVICE",
+      "statusHistory": [
+        {
+          "status": "CHECKED_IN",
+          "time": "08:55 AM"
+        },
+        {
+          "status": "WAITING_FOR_ADVISOR",
+          "time": "08:55 AM"
+        },
+        {
+          "status": "QC_PENDING",
+          "time": "08:55 AM"
+        },
+        {
+          "status": "IN_SERVICE",
+          "time": "08:55 AM"
+        }
+      ],
+      "assignedAdvisor": null
+    }
+  ],
+  "staff": [
+    {
+      "id": 1777260212849,
+      "name": "Vinod Khanna",
+      "role": "Service Advisor",
+      "phone": "7862801834",
+      "email": "advisor@vinod",
+      "status": "Active",
+      "vehicles": 0
+    },
+    {
+      "id": 1777261193159,
+      "name": "Sanat ",
+      "role": "Service Advisor",
+      "phone": "9988998899",
+      "email": "advisor@sanat",
+      "status": "Active",
+      "vehicles": 0
+    },
+    {
+      "id": 1777429285154,
+      "name": "Yashvardhan Dilip Rathore",
+      "role": "Service Advisor",
+      "phone": "08160633620",
+      "email": "advisor@yash",
+      "status": "Active",
+      "vehicles": 0
+    },
+    {
+      "id": 1777430480619,
+      "name": "mayank",
+      "role": "Service Advisor",
+      "phone": "9712279069",
+      "email": "advisor@mayank",
+      "status": "Active",
+      "password": "123"
+    }
+  ],
+  "inventory": [
+    {
+      "id": "SP001",
+      "name": "Oil Filter",
+      "category": "Filters",
+      "cost": 150,
+      "stock": 45,
+      "minStock": 10
+    },
+    {
+      "id": "SP002",
+      "name": "Air Filter",
+      "category": "Filters",
+      "cost": 250,
+      "stock": 30,
+      "minStock": 8
+    },
+    {
+      "id": "SP003",
+      "name": "Spark Plug (Single)",
+      "category": "Electrical",
+      "cost": 80,
+      "stock": 100,
+      "minStock": 20
+    },
+    {
+      "id": "SP004",
+      "name": "Battery 12V 60Ah",
+      "category": "Electrical",
+      "cost": 4500,
+      "stock": 8,
+      "minStock": 3
+    },
+    {
+      "id": "SP005",
+      "name": "Brake Pad Set (Front)",
+      "category": "Brakes",
+      "cost": 1200,
+      "stock": 15,
+      "minStock": 5
+    },
+    {
+      "id": "SP006",
+      "name": "Brake Pad Set (Rear)",
+      "category": "Brakes",
+      "cost": 900,
+      "stock": 11,
+      "minStock": 5
+    },
+    {
+      "id": "SP007",
+      "name": "Brake Fluid (1L)",
+      "category": "Brakes",
+      "cost": 350,
+      "stock": 25,
+      "minStock": 5
+    },
+    {
+      "id": "SP008",
+      "name": "Engine Oil (1L)",
+      "category": "Fluids",
+      "cost": 400,
+      "stock": 59,
+      "minStock": 20
+    },
+    {
+      "id": "SP009",
+      "name": "Coolant (1L)",
+      "category": "Fluids",
+      "cost": 300,
+      "stock": 40,
+      "minStock": 10
+    },
+    {
+      "id": "SP010",
+      "name": "Transmission Fluid (1L)",
+      "category": "Fluids",
+      "cost": 450,
+      "stock": 19,
+      "minStock": 5
+    },
+    {
+      "id": "SP011",
+      "name": "Windshield Wiper Blade",
+      "category": "Wipers",
+      "cost": 200,
+      "stock": 50,
+      "minStock": 15
+    },
+    {
+      "id": "SP012",
+      "name": "Headlight Bulb (H7)",
+      "category": "Lighting",
+      "cost": 500,
+      "stock": 40,
+      "minStock": 10
+    }
+  ],
+  "services": [
+    {
+      "id": "SRV001",
+      "name": "Regular Oil Change",
+      "category": "Maintenance",
+      "labor": 400,
+      "time": 0.5
+    },
+    {
+      "id": "SRV002",
+      "name": "Engine Oil Filter Change",
+      "category": "Maintenance",
+      "labor": 200,
+      "time": 0.25
+    },
+    {
+      "id": "SRV003",
+      "name": "Air Filter Replacement",
+      "category": "Maintenance",
+      "labor": 300,
+      "time": 0.5
+    },
+    {
+      "id": "SRV004",
+      "name": "Cabin Air Filter Change",
+      "category": "Maintenance",
+      "labor": 250,
+      "time": 0.5
+    },
+    {
+      "id": "SRV005",
+      "name": "Battery Replacement",
+      "category": "Electrical",
+      "labor": 500,
+      "time": 0.75
+    },
+    {
+      "id": "SRV006",
+      "name": "Spark Plug Replacement",
+      "category": "Electrical",
+      "labor": 600,
+      "time": 1.5
+    },
+    {
+      "id": "SRV007",
+      "name": "Brake Pad Replacement (Front)",
+      "category": "Brakes",
+      "labor": 1000,
+      "time": 1.5
+    },
+    {
+      "id": "SRV008",
+      "name": "Brake Pad Replacement (Rear)",
+      "category": "Brakes",
+      "labor": 800,
+      "time": 1.5
+    },
+    {
+      "id": "SRV009",
+      "name": "Brake Fluid Flush",
+      "category": "Brakes",
+      "labor": 1200,
+      "time": 1.5
+    },
+    {
+      "id": "SRV010",
+      "name": "Wheel Alignment",
+      "category": "Suspension",
+      "labor": 1500,
+      "time": 1.5
+    },
+    {
+      "id": "SRV011",
+      "name": "Tire Rotation",
+      "category": "Tires",
+      "labor": 400,
+      "time": 1
+    },
+    {
+      "id": "SRV012",
+      "name": "Coolant Flush",
+      "category": "Cooling System",
+      "labor": 1000,
+      "time": 1
+    },
+    {
+      "id": "SRV013",
+      "name": "Radiator Cleaning",
+      "category": "Cooling System",
+      "labor": 800,
+      "time": 2
+    },
+    {
+      "id": "SRV014",
+      "name": "Transmission Fluid Change",
+      "category": "Transmission",
+      "labor": 1500,
+      "time": 1.5
+    },
+    {
+      "id": "SRV015",
+      "name": "Power Steering Fluid Change",
+      "category": "Steering",
+      "labor": 900,
+      "time": 1
+    },
+    {
+      "id": "SRV016",
+      "name": "Windshield Wiper Blade Replacement",
+      "category": "Wipers",
+      "labor": 300,
+      "time": 0.5
+    },
+    {
+      "id": "SRV017",
+      "name": "Headlight Bulb Replacement",
+      "category": "Lighting",
+      "labor": 200,
+      "time": 0.5
+    },
+    {
+      "id": "SRV018",
+      "name": "Engine Diagnostic Scan",
+      "category": "Diagnostics",
+      "labor": 500,
+      "time": 1
+    },
+    {
+      "id": "SRV019",
+      "name": "Drive Belt Replacement",
+      "category": "Engine",
+      "labor": 1200,
+      "time": 1.5
+    },
+    {
+      "id": "SRV020",
+      "name": "Timing Belt Replacement",
+      "category": "Engine",
+      "labor": 3000,
+      "time": 4
+    }
+  ]
+}
