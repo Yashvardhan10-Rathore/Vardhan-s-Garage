@@ -1,76 +1,67 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  CarFront, LogOut, LayoutDashboard, Car, Users,
-  BarChart2, Plus, Trash2, Pencil, X, Save,
-  ChevronDown, Search, CheckCircle2, Clock
+  LayoutDashboard, Car, Users, BarChart2, Clock,
+  Plus, Trash2, Pencil, X, Save, Search,
+  CheckCircle2, TrendingUp, Package,
+  DollarSign, AlertTriangle
 } from 'lucide-react';
-import { useStore, STATUSES, STATUS_COLORS } from '../hooks/useStore';
+import { useStore, STATUSES } from '../hooks/useStore';
+import { getStatusClass, getStatusLabel } from '../utils/statusUtils';
+import DashboardLayout from '../components/DashboardLayout';
 import './ManagerDashboard.css';
 
 const ROLES = ['Service Advisor', 'Receptionist', 'Security Guard', 'Technician'];
-
 const EMPTY_STAFF = { name: '', role: 'Service Advisor', phone: '', email: '', status: 'Active' };
 
+const NAV_ITEMS = [
+  { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
+  { id: 'queue', icon: Clock, label: 'Queue' },
+  { id: 'vehicles', icon: Car, label: 'Vehicles' },
+  { id: 'staff', icon: Users, label: 'Staff' },
+  { id: 'inventory', icon: Package, label: 'Inventory' },
+  { id: 'reports', icon: BarChart2, label: 'Reports' },
+];
+
 export default function ManagerDashboard() {
-  const navigate = useNavigate();
-  const { vehicles, staff, inventory, updateVehicle, updateVehicleStatus, addStaff, removeStaff, updateStaff, updateInventory } = useStore();
+  const { vehicles, staff, inventory, updateVehicleStatus, addStaff, removeStaff, updateStaff } = useStore();
 
-  const [activeNav, setActiveNav]     = useState('overview');
-  const [search, setSearch]           = useState('');
+  const [activeNav, setActiveNav] = useState('overview');
+  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-
-  // Staff state
   const [showAddStaff, setShowAddStaff] = useState(false);
-  const [staffForm, setStaffForm]       = useState(EMPTY_STAFF);
-  const [editStaffId, setEditStaffId]   = useState(null);
+  const [staffForm, setStaffForm] = useState(EMPTY_STAFF);
+  const [editStaffId, setEditStaffId] = useState(null);
   const [editStaffForm, setEditStaffForm] = useState({});
-
-  // Vehicle details modal
   const [selectedVehicle, setSelectedVehicle] = useState(null);
-
-  // Vehicle status change
-  const [statusDropdown, setStatusDropdown] = useState(null);
 
   const today = new Date().toDateString();
   const todayVehicles = vehicles.filter(v => v.date === today);
-  const allVehicles   = vehicles;
+  const allVehicles = vehicles;
 
-  // Calculate work amounts
-  const calculateTotalWorkAmount = (vehicleList) => {
-    return vehicleList.reduce((total, v) => {
+  const calculateTotalWorkAmount = (vehicleList) =>
+    vehicleList.reduce((total, v) => {
       const workAmount = (v.works || []).reduce((sum, w) => sum + ((w.partCost || 0) + (w.laborCost || 0)), 0);
       return total + workAmount;
     }, 0);
-  };
 
-  const getTodayWorkAmount = () => {
-    const today = new Date().toDateString();
-    const todayVehicles = vehicles.filter(v => v.date === today);
-    return calculateTotalWorkAmount(todayVehicles);
-  };
-  
+  const getTodayWorkAmount = () => calculateTotalWorkAmount(todayVehicles);
   const getMonthWorkAmount = () => {
-    const currentMonth = new Date().getMonth();
-    const currentYear = new Date().getFullYear();
-    const monthVehicles = vehicles.filter(v => {
+    const cm = new Date().getMonth(), cy = new Date().getFullYear();
+    return calculateTotalWorkAmount(vehicles.filter(v => {
       if (!v.date) return false;
-      const vDate = new Date(v.date);
-      return vDate.getMonth() === currentMonth && vDate.getFullYear() === currentYear;
-    });
-    return calculateTotalWorkAmount(monthVehicles);
+      const d = new Date(v.date);
+      return d.getMonth() === cm && d.getFullYear() === cy;
+    }));
   };
 
-  const advisors      = staff.filter(s => s.role === 'Service Advisor');
-  const receptionists = staff.filter(s => s.role === 'Receptionist');
+  const advisors = staff.filter(s => s.role === 'Service Advisor');
   const activeAdvisors = advisors.filter(s => s.status === 'Active');
+  const inService = allVehicles.filter(v => v.status === 'IN_SERVICE').length;
+  const qcPending = allVehicles.filter(v => v.status === 'QC_PENDING').length;
+  const delivered = allVehicles.filter(v => v.status === 'DELIVERED').length;
+  const waitingAdv = allVehicles.filter(v => v.status === 'WAITING_FOR_ADVISOR').length;
 
-  const inService   = allVehicles.filter(v => v.status === 'IN_SERVICE').length;
-  const qcPending   = allVehicles.filter(v => v.status === 'QC_PENDING').length;
-  const delivered   = allVehicles.filter(v => v.status === 'DELIVERED').length;
-  const waitingAdv  = allVehicles.filter(v => v.status === 'WAITING_FOR_ADVISOR').length;
-
-  // Filtered vehicles for monitor
   const filteredVehicles = allVehicles.filter(v => {
     const matchStatus = statusFilter === 'ALL' || v.status === statusFilter;
     const matchSearch = !search ||
@@ -80,7 +71,6 @@ export default function ManagerDashboard() {
     return matchStatus && matchSearch;
   });
 
-  // ── Staff handlers ──
   const handleAddStaff = () => {
     if (!staffForm.name.trim()) return;
     const email = staffForm.role === 'Service Advisor'
@@ -92,626 +82,405 @@ export default function ManagerDashboard() {
   };
 
   const startEditStaff = (s) => { setEditStaffId(s.id); setEditStaffForm({ ...s }); };
-  const saveEditStaff  = () => { updateStaff(editStaffId, editStaffForm); setEditStaffId(null); };
+  const saveEditStaff = () => { updateStaff(editStaffId, editStaffForm); setEditStaffId(null); };
 
-  // ── Assign advisor to vehicle ──
-  const assignAdvisor = (vehicleId, advisorName) => {
-    const vehicle = vehicles.find(v => v.id === vehicleId);
-    updateVehicle(vehicleId, {
-      assignedAdvisor: advisorName,
-      status: 'ADVISOR_ASSIGNED',
-      statusHistory: [
-        ...(vehicle?.statusHistory || []),
-        { status: 'ADVISOR_ASSIGNED', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
-      ]
-    });
-  };
+  const topbarExtra = (
+    <div className="search-wrap">
+      <Search size={15} className="search-icon" />
+      <input className="search-input" placeholder="Search vehicles, clients..."
+        value={search} onChange={e => setSearch(e.target.value)} />
+    </div>
+  );
 
   return (
-    <div className="mgr-layout">
-      {/* ── Sidebar ── */}
-      <aside className="mgr-sidebar">
-        <div className="mgr-brand">
-          <div className="mgr-brand-icon"><CarFront size={20} /></div>
-          <div>
-            <div className="mgr-brand-name">Vardhan's Garage</div>
-            <div className="mgr-brand-sub">Service Excellence</div>
+    <DashboardLayout
+      role="Manager"
+      subtitle="Service Excellence"
+      navItems={NAV_ITEMS}
+      activeNav={activeNav}
+      onNavChange={setActiveNav}
+      topbarTitle={{ overview: 'Overview', queue: 'Service Queue', vehicles: 'Vehicle Monitor', staff: 'Staff Management', inventory: 'Inventory', reports: 'Reports' }[activeNav]}
+      topbarExtra={topbarExtra}
+    >
+      {/* ══ OVERVIEW ══ */}
+      {activeNav === 'overview' && (
+        <div className="mgr-overview">
+          <div className="stat-grid">
+            {[
+              { label: "Today's Check-ins", value: todayVehicles.length, icon: Car, cls: 'accent' },
+              { label: 'In Service', value: inService, icon: Clock, cls: 'purple' },
+              { label: 'QC Pending', value: qcPending, icon: AlertTriangle, cls: 'warning' },
+              { label: 'Delivered Today', value: delivered, icon: CheckCircle2, cls: 'success' },
+              { label: 'Active Advisors', value: activeAdvisors.length, icon: Users, cls: 'teal' },
+              { label: 'Waiting for Advisor', value: waitingAdv, icon: Clock, cls: 'danger' },
+              { label: "Today's Revenue", value: `₹${getTodayWorkAmount().toLocaleString()}`, icon: DollarSign, cls: 'accent' },
+              { label: "Monthly Revenue", value: `₹${getMonthWorkAmount().toLocaleString()}`, icon: TrendingUp, cls: 'success' },
+            ].map((s, i) => (
+              <motion.div key={s.label} className={`stat-card ${s.cls}`}
+                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                <div className={`stat-icon ${s.cls}`}><s.icon size={22} /></div>
+                <div>
+                  <div className="stat-value">{s.value}</div>
+                  <div className="stat-label">{s.label}</div>
+                </div>
+              </motion.div>
+            ))}
           </div>
-        </div>
 
-        <nav className="mgr-nav">
-          {[
-            { id: 'overview', icon: LayoutDashboard, label: 'Overview' },
-            { id: 'queue',    icon: Clock,           label: 'Queue' },
-            { id: 'vehicles', icon: Car,             label: 'Vehicles' },
-            { id: 'staff',    icon: Users,           label: 'Staff' },
-            { id: 'inventory', icon: BarChart2,      label: 'Inventory' },
-            { id: 'reports',  icon: BarChart2,       label: 'Reports' },
-          ].map(({ id, icon: Icon, label }) => (
-            <div key={id} className={`mgr-nav-item ${activeNav === id ? 'active' : ''}`}
-              onClick={() => setActiveNav(id)}>
-              <Icon size={18} /> {label}
-            </div>
-          ))}
-        </nav>
-
-        <div className="mgr-sidebar-footer">
-          <div className="mgr-role-badge">Role: Manager</div>
-          <button className="mgr-logout-btn" onClick={() => navigate('/login')}>
-            <LogOut size={16} /> Logout
-          </button>
-        </div>
-      </aside>
-
-      {/* ── Main ── */}
-      <main className="mgr-main">
-
-        {/* Top bar */}
-        <div className="mgr-topbar">
-          <div className="mgr-topbar-title">
-            {{ overview: 'Overview', queue: 'Service Queue', vehicles: 'Vehicle Monitor',
-               staff: 'Staff Management', reports: 'Reports' }[activeNav]}
-          </div>
-          <div className="mgr-search-wrap">
-            <Search size={15} className="mgr-search-icon" />
-            <input className="mgr-search" placeholder="Search vehicles, clients..."
-              value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
-        </div>
-
-        {/* ══ OVERVIEW ══ */}
-        {activeNav === 'overview' && (
-          <div className="mgr-overview">
-            <div className="mgr-stat-grid">
-              {[
-                { label: "Today's Check-ins", value: todayVehicles.length, color: 'blue' },
-                { label: 'In Service',         value: inService,           color: 'purple' },
-                { label: 'QC Pending',         value: qcPending,           color: 'orange' },
-                { label: 'Delivered Today',    value: delivered,           color: 'green' },
-                { label: 'Active Advisors',    value: activeAdvisors.length, color: 'teal' },
-                { label: 'Waiting for Advisor',value: waitingAdv,          color: 'red' },
-                { label: "Today's Work Amount", value: `₹${getTodayWorkAmount().toLocaleString()}`, color: 'gold' },
-                { label: "This Month's Work Amount", value: `₹${getMonthWorkAmount().toLocaleString()}`, color: 'silver' },
-              ].map(s => (
-                <div key={s.label} className={`mgr-stat-card ${s.color}`}>
-                  <div className="mgr-stat-value">{s.value}</div>
-                  <div className="mgr-stat-label">{s.label}</div>
+          <div className="grid-2">
+            <motion.div className="section-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+              <h3 className="section-title">Recent Activity</h3>
+              {allVehicles.length === 0 ? (
+                <div className="empty-state"><div className="empty-state-icon"><Car size={24} /></div><div className="empty-state-text">No vehicles yet</div></div>
+              ) : allVehicles.slice(0, 8).map((v) => (
+                <div key={v.id} className="mgr-activity-row">
+                  <span className="mgr-activity-plate">{v.plate}</span>
+                  <span className="mgr-activity-model">{v.makeModel}</span>
+                  <span className={`status-badge ${getStatusClass(v.status)}`}>{getStatusLabel(v.status)}</span>
+                  <span className="mgr-activity-time">{v.time}</span>
                 </div>
               ))}
-            </div>
+            </motion.div>
 
-            {/* Recent activity */}
-            <div className="mgr-overview-grid">
-              <div className="mgr-card">
-                <div className="mgr-card-title">Recent Vehicle Activity</div>
-                {allVehicles.length === 0
-                  ? <div className="mgr-empty"><Car size={28}/><p>No vehicles yet</p></div>
-                  : allVehicles.slice(0, 8).map(v => (
-                    <div key={v.id} className="mgr-activity-row">
-                      <div className="mgr-activity-plate">{v.plate}</div>
-                      <div className="mgr-activity-model">{v.makeModel}</div>
-                      <span className="mgr-status-badge" style={{ background: STATUS_COLORS[v.status] + '22', color: STATUS_COLORS[v.status] }}>
-                        {v.status.replace(/_/g, ' ')}
-                      </span>
-                      <div className="mgr-activity-time">{v.time}</div>
+            <motion.div className="section-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+              <h3 className="section-title">Advisor Workload</h3>
+              {advisors.length === 0 ? (
+                <div className="empty-state"><div className="empty-state-icon"><Users size={24} /></div><div className="empty-state-text">No advisors added yet</div></div>
+              ) : advisors.map(a => {
+                const assigned = allVehicles.filter(v => v.assignedAdvisor === a.name && v.status !== 'DELIVERED').length;
+                return (
+                  <div key={a.id} className="mgr-advisor-row">
+                    <div className="mgr-advisor-avatar">{a.name.charAt(0)}</div>
+                    <div className="mgr-advisor-info">
+                      <div className="mgr-advisor-name">{a.name}</div>
+                      <div className="mgr-advisor-role">{a.role}</div>
                     </div>
-                  ))
-                }
-              </div>
-
-              <div className="mgr-card">
-                <div className="mgr-card-title">Advisor Workload</div>
-                {advisors.length === 0
-                  ? <div className="mgr-empty"><Users size={28}/><p>No advisors added yet</p></div>
-                  : advisors.map(a => {
-                    const assigned = allVehicles.filter(v => v.assignedAdvisor === a.name && v.status !== 'DELIVERED').length;
-                    return (
-                      <div key={a.id} className="mgr-advisor-row">
-                        <div className="mgr-advisor-avatar">{a.name.charAt(0)}</div>
-                        <div className="mgr-advisor-info">
-                          <div className="mgr-advisor-name">{a.name}</div>
-                          <div className="mgr-advisor-role">{a.role}</div>
-                        </div>
-                        <div className="mgr-advisor-load">
-                          <span className={`mgr-status-dot ${a.status === 'Active' ? 'green' : 'gray'}`} />
-                          {assigned} vehicles
-                        </div>
-                      </div>
-                    );
-                  })
-                }
-              </div>
-            </div>
+                    <div className="mgr-advisor-load">
+                      <span className={`mgr-dot ${a.status === 'Active' ? 'green' : 'gray'}`} />
+                      {assigned} vehicles
+                    </div>
+                  </div>
+                );
+              })}
+            </motion.div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* ══ QUEUE ══ */}
-        {activeNav === 'queue' && (
-          <div className="mgr-section">
-            <div className="mgr-section-header">
-              <div>
-                <div className="mgr-section-title">Service Queue</div>
-                <div className="mgr-section-sub">Vehicles waiting or in progress</div>
-              </div>
-            </div>
-            <div className="mgr-table-wrap">
-              <table className="mgr-table">
-                <thead>
-                  <tr>
-                    <th>Vehicle</th><th>Customer</th><th>Status</th>
-                    <th>Advisor</th><th>Checked In</th><th>Change Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {allVehicles.filter(v => v.status !== 'DELIVERED').length === 0
-                    ? <tr><td colSpan={6} className="mgr-table-empty">No vehicles in queue</td></tr>
-                    : allVehicles.filter(v => v.status !== 'DELIVERED').map(v => (
-                      <tr key={v.id}>
-                        <td>
-                          <div className="mgr-table-plate">{v.plate}</div>
-                          <div className="mgr-table-model">{v.makeModel}</div>
-                        </td>
-                        <td>{v.fullName}</td>
-                        <td>
-                          <span className="mgr-status-badge"
-                            style={{ background: STATUS_COLORS[v.status] + '22', color: STATUS_COLORS[v.status] }}>
-                            {v.status.replace(/_/g, ' ')}
-                          </span>
-                        </td>
-                        <td>{v.assignedAdvisor || <span className="mgr-unassigned">Unassigned</span>}</td>
-                        <td>{v.time}</td>
-                        <td>
-                          <div className="mgr-status-select-wrap">
-                            <select className="mgr-status-select"
-                              value={v.status}
-                              onChange={e => updateVehicleStatus(v.id, e.target.value)}>
-                              {STATUSES.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
-                            </select>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  }
-                </tbody>
-              </table>
-            </div>
+      {/* ══ QUEUE ══ */}
+      {activeNav === 'queue' && (
+        <div>
+          <div className="section-header">
+            <div><h2 className="section-title">Service Queue</h2><p className="section-subtitle">Vehicles waiting or in progress</p></div>
           </div>
-        )}
-
-        {/* ══ VEHICLES MONITOR ══ */}
-        {activeNav === 'vehicles' && (
-          <div className="mgr-section">
-            <div className="mgr-section-header">
-              <div>
-                <div className="mgr-section-title">Global Vehicle Monitor</div>
-                <div className="mgr-section-sub">All vehicles — all time (click to view details)</div>
-              </div>
-              <select className="mgr-filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-                <option value="ALL">All Statuses</option>
-                {STATUSES.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
-              </select>
+          <div className="table-wrap">
+            <div className="table-header mgr-queue-header">
+              <span>Vehicle</span><span>Customer</span><span>Status</span><span>Advisor</span><span>Time</span><span>Change Status</span>
             </div>
-            <div className="mgr-table-wrap">
-              <table className="mgr-table">
-                <thead>
-                  <tr><th>Vehicle</th><th>Customer</th><th>Status</th><th>Advisor</th><th>Date</th><th>Complaint</th><th>Update Status</th></tr>
-                </thead>
-                <tbody>
-                  {filteredVehicles.length === 0
-                    ? <tr><td colSpan={7} className="mgr-table-empty">No vehicles found</td></tr>
-                    : filteredVehicles.map(v => (
-                      <tr key={v.id} onClick={() => setSelectedVehicle(v)} style={{ cursor: 'pointer' }}>
-                        <td>
-                          <div className="mgr-table-plate">{v.plate}</div>
-                          <div className="mgr-table-model">{v.makeModel}</div>
-                        </td>
-                        <td>
-                          <div>{v.fullName}</div>
-                          {v.phone && <div className="mgr-table-sub">{v.phone}</div>}
-                        </td>
-                        <td>
-                          <span className="mgr-status-badge"
-                            style={{ background: STATUS_COLORS[v.status] + '22', color: STATUS_COLORS[v.status] }}>
-                            {v.status.replace(/_/g, ' ')}
-                          </span>
-                        </td>
-                        <td>{v.assignedAdvisor || <span className="mgr-unassigned">—</span>}</td>
-                        <td>{v.date}</td>
-                        <td className="mgr-complaint-cell">{v.complaint || '—'}</td>
-                        <td onClick={e => e.stopPropagation()}>
-                          <select className="mgr-status-select" value={v.status}
-                            onChange={e => updateVehicleStatus(v.id, e.target.value)}>
-                            {STATUSES.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
-                          </select>
-                        </td>
-                      </tr>
-                    ))
-                  }
-                </tbody>
-              </table>
-            </div>
+            {allVehicles.filter(v => v.status !== 'DELIVERED').length === 0 ? (
+              <div className="empty-state"><div className="empty-state-icon"><Car size={24} /></div><div className="empty-state-text">No vehicles in queue</div></div>
+            ) : allVehicles.filter(v => v.status !== 'DELIVERED').map((v, i) => (
+              <motion.div key={v.id} className="table-row mgr-queue-row"
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+                <div>
+                  <div className="mgr-table-plate">{v.plate}</div>
+                  <div className="mgr-table-model">{v.makeModel}</div>
+                </div>
+                <span>{v.fullName}</span>
+                <span className={`status-badge ${getStatusClass(v.status)}`}>{getStatusLabel(v.status)}</span>
+                <span>{v.assignedAdvisor || <span className="mgr-unassigned">Unassigned</span>}</span>
+                <span className="mgr-time-text">{v.time}</span>
+                <select className="form-select mgr-status-select" value={v.status}
+                  onChange={e => updateVehicleStatus(v.id, e.target.value)}>
+                  {STATUSES.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+                </select>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
 
-            {/* Vehicle Details Modal */}
+      {/* ══ VEHICLES ══ */}
+      {activeNav === 'vehicles' && (
+        <div>
+          <div className="section-header">
+            <div><h2 className="section-title">Global Vehicle Monitor</h2><p className="section-subtitle">All vehicles — all time</p></div>
+            <select className="form-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+              <option value="ALL">All Statuses</option>
+              {STATUSES.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+            </select>
+          </div>
+          <div className="table-wrap">
+            <div className="table-header mgr-vehicles-header">
+              <span>Vehicle</span><span>Customer</span><span>Status</span><span>Advisor</span><span>Date</span><span>Complaint</span><span>Update</span>
+            </div>
+            {filteredVehicles.length === 0 ? (
+              <div className="empty-state"><div className="empty-state-icon"><Car size={24} /></div><div className="empty-state-text">No vehicles found</div></div>
+            ) : filteredVehicles.map((v, i) => (
+              <motion.div key={v.id} className="table-row mgr-vehicles-row"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.02 }}
+                onClick={() => setSelectedVehicle(v)}>
+                <div>
+                  <div className="mgr-table-plate">{v.plate}</div>
+                  <div className="mgr-table-model">{v.makeModel}</div>
+                </div>
+                <div>
+                  <div>{v.fullName}</div>
+                  {v.phone && <div className="mgr-sub-text">{v.phone}</div>}
+                </div>
+                <span className={`status-badge ${getStatusClass(v.status)}`}>{getStatusLabel(v.status)}</span>
+                <span>{v.assignedAdvisor || <span className="mgr-unassigned">—</span>}</span>
+                <span className="mgr-time-text">{v.date}</span>
+                <span className="mgr-complaint-text">{v.complaint || '—'}</span>
+                <div onClick={e => e.stopPropagation()}>
+                  <select className="form-select mgr-status-select" value={v.status}
+                    onChange={e => updateVehicleStatus(v.id, e.target.value)}>
+                    {STATUSES.map(s => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
+                  </select>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Vehicle Details Modal */}
+          <AnimatePresence>
             {selectedVehicle && (
-              <div className="mgr-modal-overlay" onClick={() => setSelectedVehicle(null)}>
-                <div className="mgr-modal" onClick={e => e.stopPropagation()}>
-                  <div className="mgr-modal-header">
+              <motion.div className="modal-overlay" onClick={() => setSelectedVehicle(null)}
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div className="modal-card mgr-modal" onClick={e => e.stopPropagation()}
+                  initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}>
+                  <div className="modal-header">
                     <div>
-                      <div className="mgr-modal-title">{selectedVehicle.plate} - {selectedVehicle.makeModel}</div>
-                      <div className="mgr-modal-sub">Customer: {selectedVehicle.fullName}</div>
+                      <h3 className="modal-title">{selectedVehicle.plate} — {selectedVehicle.makeModel}</h3>
+                      <p className="section-subtitle">Customer: {selectedVehicle.fullName}</p>
                     </div>
-                    <button className="mgr-icon-btn" onClick={() => setSelectedVehicle(null)}><X size={20} /></button>
+                    <button className="modal-close" onClick={() => setSelectedVehicle(null)}><X size={18} /></button>
                   </div>
 
-                  <div className="mgr-modal-content">
-                    {/* Vehicle Info */}
-                    <div className="mgr-modal-section">
-                      <div className="mgr-modal-section-title">Vehicle Information</div>
-                      <div className="mgr-modal-info-grid">
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Registration</span>
-                          <span className="mgr-info-value">{selectedVehicle.plate}</span>
+                  <div className="mgr-modal-body">
+                    <div className="mgr-info-grid">
+                      {[
+                        { label: 'Registration', value: selectedVehicle.plate },
+                        { label: 'Model', value: selectedVehicle.makeModel },
+                        { label: 'Advisor', value: selectedVehicle.assignedAdvisor || 'Unassigned' },
+                        { label: 'Check-in', value: `${selectedVehicle.date} ${selectedVehicle.time}` },
+                      ].map(item => (
+                        <div key={item.label} className="mgr-info-item">
+                          <span className="mgr-info-label">{item.label}</span>
+                          <span className="mgr-info-value">{item.value}</span>
                         </div>
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Model</span>
-                          <span className="mgr-info-value">{selectedVehicle.makeModel}</span>
-                        </div>
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Status</span>
-                          <span className="mgr-status-badge" style={{ background: STATUS_COLORS[selectedVehicle.status] + '22', color: STATUS_COLORS[selectedVehicle.status] }}>
-                            {selectedVehicle.status.replace(/_/g, ' ')}
-                          </span>
-                        </div>
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Advisor</span>
-                          <span className="mgr-info-value">{selectedVehicle.assignedAdvisor || 'Unassigned'}</span>
-                        </div>
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Check-in Date</span>
-                          <span className="mgr-info-value">{selectedVehicle.date}</span>
-                        </div>
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Check-in Time</span>
-                          <span className="mgr-info-value">{selectedVehicle.time}</span>
-                        </div>
-                      </div>
+                      ))}
                     </div>
 
-                    {/* Customer Info */}
-                    <div className="mgr-modal-section">
-                      <div className="mgr-modal-section-title">Customer Information</div>
-                      <div className="mgr-modal-info-grid">
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Name</span>
-                          <span className="mgr-info-value">{selectedVehicle.fullName}</span>
-                        </div>
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Phone</span>
-                          <span className="mgr-info-value">{selectedVehicle.phone}</span>
-                        </div>
-                        <div className="mgr-info-item">
-                          <span className="mgr-info-label">Complaint</span>
-                          <span className="mgr-info-value">{selectedVehicle.complaint || 'No complaint noted'}</span>
-                        </div>
-                      </div>
+                    <div className="mgr-modal-status">
+                      <span className="mgr-info-label">Status</span>
+                      <span className={`status-badge ${getStatusClass(selectedVehicle.status)}`}>{getStatusLabel(selectedVehicle.status)}</span>
                     </div>
 
-                    {/* Work Done */}
+                    {selectedVehicle.complaint && (
+                      <div className="mgr-modal-section">
+                        <span className="mgr-info-label">Complaint</span>
+                        <p className="mgr-info-value">{selectedVehicle.complaint}</p>
+                      </div>
+                    )}
+
                     {selectedVehicle.works && selectedVehicle.works.length > 0 && (
                       <div className="mgr-modal-section">
-                        <div className="mgr-modal-section-title">Work Performed</div>
-                        <div className="mgr-work-list">
-                          {selectedVehicle.works.map((w, idx) => (
-                            <div key={idx} className="mgr-work-item">
-                              <div className="mgr-work-header">
-                                <span className="mgr-work-service">{w.serviceName}</span>
-                                <span className="mgr-work-time">{w.timestamp}</span>
-                              </div>
-                              {w.partName && (
-                                <div className="mgr-work-detail">
-                                  <span>Part: {w.partName}</span>
-                                  <span>Qty: {w.quantity}</span>
-                                  <span>₹{w.partCost}</span>
-                                </div>
-                              )}
-                              <div className="mgr-work-cost">
-                                <span>Labor: ₹{w.laborCost}</span>
-                                <span className="mgr-work-total">Total: ₹{(w.partCost || 0) + (w.laborCost || 0)}</span>
-                              </div>
+                        <h4 className="section-title" style={{ fontSize: 14, marginBottom: 12 }}>Work Performed</h4>
+                        {selectedVehicle.works.map((w, idx) => (
+                          <div key={idx} className="mgr-work-item">
+                            <div className="mgr-work-header">
+                              <span className="mgr-work-service">{w.serviceName}</span>
+                              <span className="mgr-work-total">₹{(w.partCost || 0) + (w.laborCost || 0)}</span>
                             </div>
-                          ))}
-                        </div>
+                            {w.partName && <div className="mgr-work-detail">Part: {w.partName} x{w.quantity} — ₹{w.partCost}</div>}
+                            <div className="mgr-work-detail">Labor: ₹{w.laborCost}</div>
+                          </div>
+                        ))}
                         <div className="mgr-work-summary">
-                          <span>Total Work Cost:</span>
-                          <span className="mgr-work-total-amount">₹{selectedVehicle.works.reduce((sum, w) => sum + (w.partCost || 0) + (w.laborCost || 0), 0)}</span>
+                          <span>Total</span>
+                          <span className="mgr-work-total-amount">₹{selectedVehicle.works.reduce((s, w) => s + (w.partCost || 0) + (w.laborCost || 0), 0)}</span>
                         </div>
-                      </div>
-                    )}
-
-                    {/* Bill (if ready for delivery) */}
-                    {selectedVehicle.status === 'READY_FOR_DELIVERY' && selectedVehicle.works && selectedVehicle.works.length > 0 && (
-                      <div className="mgr-modal-section mgr-bill-section">
-                        <div className="mgr-modal-section-title">Bill</div>
-                        <div className="mgr-bill">
-                          <div className="mgr-bill-header">
-                            <div className="mgr-bill-shop">
-                              <div className="mgr-bill-shop-name">Vardhan's Garage</div>
-                              <div className="mgr-bill-shop-sub">Professional Service</div>
-                            </div>
-                          </div>
-
-                          <div className="mgr-bill-info">
-                            <div className="mgr-bill-row">
-                              <span>Vehicle:</span>
-                              <span>{selectedVehicle.plate} - {selectedVehicle.makeModel}</span>
-                            </div>
-                            <div className="mgr-bill-row">
-                              <span>Customer:</span>
-                              <span>{selectedVehicle.fullName}</span>
-                            </div>
-                            <div className="mgr-bill-row">
-                              <span>Phone:</span>
-                              <span>{selectedVehicle.phone}</span>
-                            </div>
-                            <div className="mgr-bill-row">
-                              <span>Date:</span>
-                              <span>{selectedVehicle.date}</span>
-                            </div>
-                          </div>
-
-                          <div className="mgr-bill-items">
-                            <div className="mgr-bill-items-header">
-                              <span>Service</span>
-                              <span>Amount</span>
-                            </div>
-                            {selectedVehicle.works.map((w, idx) => (
-                              <div key={idx} className="mgr-bill-item">
-                                <span>{w.serviceName} {w.partName ? `(${w.partName} x${w.quantity})` : ''}</span>
-                                <span>₹{(w.partCost || 0) + (w.laborCost || 0)}</span>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className="mgr-bill-totals">
-                            {(() => {
-                              const subtotal = selectedVehicle.works.reduce((sum, w) => sum + (w.partCost || 0) + (w.laborCost || 0), 0);
-                              const gst = Math.round(subtotal * 0.18);
-                              const total = subtotal + gst;
-                              return (
-                                <>
-                                  <div className="mgr-bill-total-row">
-                                    <span>Subtotal:</span>
-                                    <span>₹{subtotal}</span>
-                                  </div>
-                                  <div className="mgr-bill-total-row">
-                                    <span>GST (18%):</span>
-                                    <span>₹{gst}</span>
-                                  </div>
-                                  <div className="mgr-bill-total-row mgr-bill-grand-total">
-                                    <span>Total:</span>
-                                    <span>₹{total}</span>
-                                  </div>
-                                </>
-                              );
-                            })()}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {!selectedVehicle.works || selectedVehicle.works.length === 0 && (
-                      <div className="mgr-modal-section">
-                        <div className="mgr-empty"><Car size={28}/><p>No work performed yet</p></div>
                       </div>
                     )}
                   </div>
-                </div>
-              </div>
+                </motion.div>
+              </motion.div>
             )}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* ══ STAFF ══ */}
+      {activeNav === 'staff' && (
+        <div>
+          <div className="section-header">
+            <div><h2 className="section-title">Staff Management</h2><p className="section-subtitle">Manage team members</p></div>
+            <button className="btn-primary" onClick={() => setShowAddStaff(true)}><Plus size={16} /> Add Staff</button>
           </div>
-        )}
 
-        {/* ══ STAFF ══ */}
-        {activeNav === 'staff' && (
-          <div className="mgr-section">
-            <div className="mgr-section-header">
-              <div>
-                <div className="mgr-section-title">Staff Management</div>
-                <div className="mgr-section-sub">Add, remove or update team members</div>
-              </div>
-              <button className="mgr-add-btn" onClick={() => setShowAddStaff(true)}>
-                <Plus size={16} /> Add Staff
-              </button>
-            </div>
-
-            {/* Add staff form */}
+          <AnimatePresence>
             {showAddStaff && (
-              <div className="mgr-card mgr-add-form">
+              <motion.div className="section-card mgr-add-form" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
                 <div className="mgr-add-form-header">
                   <span>New Staff Member</span>
-                  <button className="mgr-icon-btn" onClick={() => setShowAddStaff(false)}><X size={16} /></button>
+                  <button className="modal-close" onClick={() => setShowAddStaff(false)}><X size={16} /></button>
                 </div>
-                <div className="mgr-add-form-grid">
-                  <div className="mgr-field"><label>Full Name</label>
-                    <input value={staffForm.name} onChange={e => setStaffForm({...staffForm, name: e.target.value})} placeholder="John Smith" /></div>
-                  <div className="mgr-field"><label>Role</label>
-                    <select value={staffForm.role} onChange={e => setStaffForm({...staffForm, role: e.target.value})}>
-                      {ROLES.map(r => <option key={r}>{r}</option>)}
-                    </select></div>
-                  <div className="mgr-field"><label>Phone</label>
-                    <input value={staffForm.phone} onChange={e => setStaffForm({...staffForm, phone: e.target.value})} placeholder="(555) 000-0000" /></div>
-                  <div className="mgr-field"><label>Email</label>
-                    <input value={staffForm.email} onChange={e => setStaffForm({...staffForm, email: e.target.value})} placeholder="staff@work.com" /></div>
+                <div className="grid-2">
+                  <div className="form-field"><label className="form-label">Full Name</label>
+                    <input className="form-input" value={staffForm.name} onChange={e => setStaffForm({ ...staffForm, name: e.target.value })} placeholder="John Smith" /></div>
+                  <div className="form-field"><label className="form-label">Role</label>
+                    <select className="form-select" value={staffForm.role} onChange={e => setStaffForm({ ...staffForm, role: e.target.value })}>
+                      {ROLES.map(r => <option key={r}>{r}</option>)}</select></div>
+                  <div className="form-field"><label className="form-label">Phone</label>
+                    <input className="form-input" value={staffForm.phone} onChange={e => setStaffForm({ ...staffForm, phone: e.target.value })} placeholder="+91 98765 43210" /></div>
+                  <div className="form-field"><label className="form-label">Email</label>
+                    <input className="form-input" value={staffForm.email} onChange={e => setStaffForm({ ...staffForm, email: e.target.value })} placeholder="staff@work" /></div>
                 </div>
-                <button className="mgr-save-btn" onClick={handleAddStaff}><CheckCircle2 size={15} /> Add Member</button>
-              </div>
+                <button className="btn-primary" style={{ marginTop: 12 }} onClick={handleAddStaff}><CheckCircle2 size={15} /> Add Member</button>
+              </motion.div>
             )}
+          </AnimatePresence>
 
-            {/* Staff table */}
-            <div className="mgr-table-wrap">
-              <table className="mgr-table">
-                <thead>
-                  <tr><th>Name</th><th>Role</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr>
-                </thead>
-                <tbody>
-                  {staff.length === 0
-                    ? <tr><td colSpan={6} className="mgr-table-empty">No staff added yet</td></tr>
-                    : staff.map(s => (
-                      <tr key={s.id}>
-                        {editStaffId === s.id ? (
-                          <>
-                            <td><input className="mgr-inline-input" value={editStaffForm.name}
-                              onChange={e => setEditStaffForm({...editStaffForm, name: e.target.value})} /></td>
-                            <td><select className="mgr-inline-input" value={editStaffForm.role}
-                              onChange={e => setEditStaffForm({...editStaffForm, role: e.target.value})}>
-                              {ROLES.map(r => <option key={r}>{r}</option>)}</select></td>
-                            <td><input className="mgr-inline-input" value={editStaffForm.phone}
-                              onChange={e => setEditStaffForm({...editStaffForm, phone: e.target.value})} /></td>
-                            <td><input className="mgr-inline-input" value={editStaffForm.email}
-                              onChange={e => setEditStaffForm({...editStaffForm, email: e.target.value})} /></td>
-                            <td><select className="mgr-inline-input" value={editStaffForm.status}
-                              onChange={e => setEditStaffForm({...editStaffForm, status: e.target.value})}>
-                              <option>Active</option><option>Inactive</option></select></td>
-                            <td className="mgr-actions">
-                              <button className="mgr-icon-btn green" onClick={saveEditStaff}><Save size={15} /></button>
-                              <button className="mgr-icon-btn" onClick={() => setEditStaffId(null)}><X size={15} /></button>
-                            </td>
-                          </>
-                        ) : (
-                          <>
-                            <td><div className="mgr-staff-name-row">
-                              <div className="mgr-staff-avatar">{s.name.charAt(0)}</div>{s.name}
-                            </div></td>
-                            <td>{s.role}</td>
-                            <td>{s.phone || '—'}</td>
-                            <td>{s.email || '—'}</td>
-                            <td><span className={`mgr-status-dot-label ${s.status === 'Active' ? 'green' : 'gray'}`}>{s.status}</span></td>
-                            <td className="mgr-actions">
-                              <button className="mgr-icon-btn blue" onClick={() => startEditStaff(s)}><Pencil size={15} /></button>
-                              <button className="mgr-icon-btn red"  onClick={() => removeStaff(s.id)}><Trash2 size={15} /></button>
-                            </td>
-                          </>
-                        )}
-                      </tr>
-                    ))
-                  }
-                </tbody>
-              </table>
+          <div className="table-wrap" style={{ marginTop: 16 }}>
+            <div className="table-header mgr-staff-header">
+              <span>Name</span><span>Role</span><span>Phone</span><span>Email</span><span>Status</span><span>Actions</span>
             </div>
-          </div>
-        )}
-
-        {/* ══ INVENTORY ══ */}
-        {activeNav === 'inventory' && (
-          <div className="mgr-section">
-            <div className="mgr-section-header">
-              <div>
-                <div className="mgr-section-title">Inventory Management</div>
-                <div className="mgr-section-sub">Spare parts and supplies stock</div>
-              </div>
-            </div>
-            <div className="mgr-table-wrap">
-              <table className="mgr-table">
-                <thead>
-                  <tr><th>Part ID</th><th>Part Name</th><th>Category</th><th>Unit Cost (₹)</th><th>Stock</th><th>Min Level</th><th>Status</th></tr>
-                </thead>
-                <tbody>
-                  {inventory.length === 0
-                    ? <tr><td colSpan={7} className="mgr-table-empty">No inventory items</td></tr>
-                    : inventory.map(item => {
-                      const isLow = item.stock <= item.minStock;
-                      return (
-                        <tr key={item.id}>
-                          <td>{item.id}</td>
-                          <td>{item.name}</td>
-                          <td>{item.category}</td>
-                          <td>₹{item.cost}</td>
-                          <td><strong>{item.stock}</strong></td>
-                          <td>{item.minStock}</td>
-                          <td>
-                            <span className={`mgr-status-badge ${isLow ? 'red' : 'green'}`}
-                              style={{ background: isLow ? '#fff5f5' : '#e6f9f0', color: isLow ? '#ef4444' : '#1a9e5c' }}>
-                              {isLow ? 'Low Stock' : 'In Stock'}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* ══ REPORTS ══ */}
-        {activeNav === 'reports' && (
-          <div className="mgr-section">
-            <div className="mgr-section-title" style={{ marginBottom: 20 }}>Reports</div>
-            <div className="mgr-report-grid">
-              {/* Status breakdown */}
-              <div className="mgr-card">
-                <div className="mgr-card-title">Vehicle Status Breakdown</div>
-                {STATUSES.map(s => {
-                  const count = allVehicles.filter(v => v.status === s).length;
-                  const pct   = allVehicles.length ? Math.round((count / allVehicles.length) * 100) : 0;
-                  return (
-                    <div key={s} className="mgr-report-row">
-                      <span className="mgr-report-label">{s.replace(/_/g, ' ')}</span>
-                      <div className="mgr-report-bar-wrap">
-                        <div className="mgr-report-bar" style={{ width: `${pct}%`, background: STATUS_COLORS[s] }} />
-                      </div>
-                      <span className="mgr-report-count">{count}</span>
+            {staff.length === 0 ? (
+              <div className="empty-state"><div className="empty-state-icon"><Users size={24} /></div><div className="empty-state-text">No staff added yet</div></div>
+            ) : staff.map((s, i) => (
+              <motion.div key={s.id} className="table-row mgr-staff-row"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}>
+                {editStaffId === s.id ? (
+                  <>
+                    <input className="form-input mgr-inline-input" value={editStaffForm.name} onChange={e => setEditStaffForm({ ...editStaffForm, name: e.target.value })} />
+                    <select className="form-select mgr-inline-input" value={editStaffForm.role} onChange={e => setEditStaffForm({ ...editStaffForm, role: e.target.value })}>
+                      {ROLES.map(r => <option key={r}>{r}</option>)}</select>
+                    <input className="form-input mgr-inline-input" value={editStaffForm.phone} onChange={e => setEditStaffForm({ ...editStaffForm, phone: e.target.value })} />
+                    <input className="form-input mgr-inline-input" value={editStaffForm.email} onChange={e => setEditStaffForm({ ...editStaffForm, email: e.target.value })} />
+                    <select className="form-select mgr-inline-input" value={editStaffForm.status} onChange={e => setEditStaffForm({ ...editStaffForm, status: e.target.value })}>
+                      <option>Active</option><option>Inactive</option></select>
+                    <div className="mgr-actions">
+                      <button className="btn-icon" onClick={saveEditStaff}><Save size={14} /></button>
+                      <button className="btn-icon" onClick={() => setEditStaffId(null)}><X size={14} /></button>
                     </div>
-                  );
-                })}
-              </div>
-
-              {/* Advisor performance */}
-              <div className="mgr-card">
-                <div className="mgr-card-title">Advisor Performance</div>
-                {advisors.length === 0
-                  ? <div className="mgr-empty"><Users size={28}/><p>No advisors yet</p></div>
-                  : advisors.map(a => {
-                    const total     = allVehicles.filter(v => v.assignedAdvisor === a.name).length;
-                    const completed = allVehicles.filter(v => v.assignedAdvisor === a.name && v.status === 'DELIVERED').length;
-                    return (
-                      <div key={a.id} className="mgr-advisor-report-row">
-                        <div className="mgr-advisor-avatar">{a.name.charAt(0)}</div>
-                        <div style={{ flex: 1 }}>
-                          <div className="mgr-advisor-name">{a.name}</div>
-                          <div className="mgr-advisor-role">{a.role}</div>
-                        </div>
-                        <div className="mgr-advisor-stats">
-                          <span>{total} assigned</span>
-                          <span className="green-text">{completed} delivered</span>
-                        </div>
-                      </div>
-                    );
-                  })
-                }
-              </div>
-
-              {/* Daily summary */}
-              <div className="mgr-card">
-                <div className="mgr-card-title">Today's Summary</div>
-                {[
-                  { label: "Total Check-ins",    value: todayVehicles.length },
-                  { label: "Currently on Site",  value: todayVehicles.filter(v => v.status !== 'DELIVERED').length },
-                  { label: "Delivered Today",    value: todayVehicles.filter(v => v.status === 'DELIVERED').length },
-                  { label: "Waiting for Advisor",value: todayVehicles.filter(v => v.status === 'WAITING_FOR_ADVISOR').length },
-                  { label: "In Service",         value: todayVehicles.filter(v => v.status === 'IN_SERVICE').length },
-                ].map(r => (
-                  <div key={r.label} className="mgr-summary-row">
-                    <span>{r.label}</span><strong>{r.value}</strong>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="mgr-staff-name-cell">
+                      <div className="mgr-staff-avatar">{s.name.charAt(0)}</div>
+                      <span>{s.name}</span>
+                    </div>
+                    <span>{s.role}</span>
+                    <span className="mgr-sub-text">{s.phone || '—'}</span>
+                    <span className="mgr-sub-text">{s.email || '—'}</span>
+                    <span className={`mgr-status-dot-label ${s.status === 'Active' ? 'active' : 'inactive'}`}>{s.status}</span>
+                    <div className="mgr-actions">
+                      <button className="btn-icon" onClick={() => startEditStaff(s)}><Pencil size={14} /></button>
+                      <button className="btn-icon" style={{ color: '#f87171' }} onClick={() => removeStaff(s.id)}><Trash2 size={14} /></button>
+                    </div>
+                  </>
+                )}
+              </motion.div>
+            ))}
           </div>
-        )}
+        </div>
+      )}
 
-      </main>
-    </div>
+      {/* ══ INVENTORY ══ */}
+      {activeNav === 'inventory' && (
+        <div>
+          <div className="section-header">
+            <div><h2 className="section-title">Inventory Management</h2><p className="section-subtitle">Parts and supplies stock</p></div>
+          </div>
+          <div className="table-wrap">
+            <div className="table-header mgr-inv-header">
+              <span>Part ID</span><span>Name</span><span>Category</span><span>Cost</span><span>Stock</span><span>Min</span><span>Status</span>
+            </div>
+            {inventory.map((item, i) => {
+              const isLow = item.stock <= item.minStock;
+              return (
+                <motion.div key={item.id} className="table-row mgr-inv-row"
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.02 }}>
+                  <span className="mgr-part-id">{item.id}</span>
+                  <span className="mgr-part-name">{item.name}</span>
+                  <span className="mgr-sub-text">{item.category}</span>
+                  <span>₹{item.cost}</span>
+                  <span style={{ fontWeight: 700 }}>{item.stock}</span>
+                  <span className="mgr-sub-text">{item.minStock}</span>
+                  <span className={`status-badge ${isLow ? 'qc-pending' : 'ready'}`}>{isLow ? 'Low Stock' : 'In Stock'}</span>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ══ REPORTS ══ */}
+      {activeNav === 'reports' && (
+        <div>
+          <h2 className="section-title" style={{ marginBottom: 20 }}>Reports & Analytics</h2>
+          <div className="grid-3 mgr-report-grid">
+            <motion.div className="section-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              <h4 className="section-title" style={{ fontSize: 14, marginBottom: 16 }}>Status Breakdown</h4>
+              {STATUSES.map(s => {
+                const count = allVehicles.filter(v => v.status === s).length;
+                const pct = allVehicles.length ? Math.round((count / allVehicles.length) * 100) : 0;
+                return (
+                  <div key={s} className="mgr-report-row">
+                    <span className="mgr-report-label">{s.replace(/_/g, ' ')}</span>
+                    <div className="mgr-report-bar-wrap">
+                      <motion.div className="mgr-report-bar" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>
+                        <div className={`mgr-bar-fill ${getStatusClass(s)}`} />
+                      </motion.div>
+                    </div>
+                    <span className="mgr-report-count">{count}</span>
+                  </div>
+                );
+              })}
+            </motion.div>
+
+            <motion.div className="section-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+              <h4 className="section-title" style={{ fontSize: 14, marginBottom: 16 }}>Advisor Performance</h4>
+              {advisors.length === 0 ? (
+                <div className="empty-state"><div className="empty-state-icon"><Users size={24} /></div><div className="empty-state-text">No advisors yet</div></div>
+              ) : advisors.map(a => {
+                const total = allVehicles.filter(v => v.assignedAdvisor === a.name).length;
+                const completed = allVehicles.filter(v => v.assignedAdvisor === a.name && v.status === 'DELIVERED').length;
+                return (
+                  <div key={a.id} className="mgr-advisor-row">
+                    <div className="mgr-advisor-avatar">{a.name.charAt(0)}</div>
+                    <div className="mgr-advisor-info">
+                      <div className="mgr-advisor-name">{a.name}</div>
+                      <div className="mgr-advisor-role">{a.role}</div>
+                    </div>
+                    <div className="mgr-advisor-stats">
+                      <span>{total} assigned</span>
+                      <span className="mgr-green-text">{completed} done</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </motion.div>
+
+            <motion.div className="section-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+              <h4 className="section-title" style={{ fontSize: 14, marginBottom: 16 }}>Today's Summary</h4>
+              {[
+                { label: "Total Check-ins", value: todayVehicles.length },
+                { label: "Currently on Site", value: todayVehicles.filter(v => v.status !== 'DELIVERED').length },
+                { label: "Delivered Today", value: todayVehicles.filter(v => v.status === 'DELIVERED').length },
+                { label: "Waiting for Advisor", value: todayVehicles.filter(v => v.status === 'WAITING_FOR_ADVISOR').length },
+                { label: "In Service", value: todayVehicles.filter(v => v.status === 'IN_SERVICE').length },
+              ].map(r => (
+                <div key={r.label} className="mgr-summary-row">
+                  <span>{r.label}</span>
+                  <span className="mgr-summary-value">{r.value}</span>
+                </div>
+              ))}
+            </motion.div>
+          </div>
+        </div>
+      )}
+    </DashboardLayout>
   );
 }

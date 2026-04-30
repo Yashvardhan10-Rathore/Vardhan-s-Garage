@@ -1,71 +1,43 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  CarFront, LogOut, Car, Clock, CheckCircle2, AlertCircle,
-  MapPin, Phone, Mail, ChevronRight, Eye, Download, CreditCard,
-  MessageSquare, X, ArrowRight
+  Car, CheckCircle2, CreditCard, X, Eye, ArrowRight
 } from 'lucide-react';
-import { useStore, STATUS_COLORS } from '../hooks/useStore';
+import { useStore } from '../hooks/useStore';
+import { getStatusClass, getStatusLabel } from '../utils/statusUtils';
+import DashboardLayout from '../components/DashboardLayout';
 import './CustomerDashboard.css';
+
+const NAV_ITEMS = [{ id: 'vehicles', icon: Car, label: 'My Vehicles' }];
+
+const SERVICE_STEPS = ['CHECKED_IN', 'WAITING_FOR_ADVISOR', 'IN_SERVICE', 'QC_PENDING', 'READY_FOR_DELIVERY', 'DELIVERED'];
 
 export default function CustomerDashboard() {
   const navigate = useNavigate();
   const { vehicles } = useStore();
 
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [customerName, setCustomerName] = useState('');
+  const [customerEmail] = useState(() => localStorage.getItem('currentCustomerEmail') || '');
+  const [customerName] = useState(() => localStorage.getItem('currentCustomerName') || '');
   const [selectedVehicle, setSelectedVehicle] = useState(null);
   const [showBillModal, setShowBillModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentForm, setPaymentForm] = useState({
-    cardName: '',
-    cardNumber: '',
-    expiryDate: '',
-    cvv: '',
-    amount: 0
-  });
+  const [paymentForm, setPaymentForm] = useState({ cardName: '', cardNumber: '', expiryDate: '', cvv: '', amount: 0 });
   const [paymentStatus, setPaymentStatus] = useState(null);
 
   useEffect(() => {
-    const email = localStorage.getItem('currentCustomerEmail');
-    const name = localStorage.getItem('currentCustomerName');
-    if (!email || !name) navigate('/login');
-    setCustomerEmail(email);
-    setCustomerName(name);
-  }, [navigate]);
+    if (!customerEmail || !customerName) navigate('/login');
+  }, [customerEmail, customerName, navigate]);
 
-  // Get customer's vehicles
   const myVehicles = vehicles.filter(v => v.email === customerEmail);
 
-  // Get vehicle status info
-  const getStatusInfo = (status) => {
-    const statusMap = {
-      'CHECKED_IN': { label: 'Checked In', color: '#6b7280', icon: '✓' },
-      'WAITING_FOR_ADVISOR': { label: 'Waiting for Advisor', color: '#f59e0b', icon: '⏳' },
-      'ADVISOR_ASSIGNED': { label: 'Advisor Assigned', color: '#3b82f6', icon: '👤' },
-      'IN_SERVICE': { label: 'In Service', color: '#8b5cf6', icon: '🔧' },
-      'QC_PENDING': { label: 'QC Pending', color: '#f97316', icon: '✓' },
-      'READY_FOR_DELIVERY': { label: 'Ready for Delivery', color: '#10b981', icon: '✓' },
-      'DELIVERED': { label: 'Delivered', color: '#1a9e5c', icon: '✓' }
-    };
-    return statusMap[status] || { label: status, color: '#999', icon: '?' };
+  const calculateBillAmount = (v) => {
+    if (!v.works || v.works.length === 0) return 0;
+    return Math.round(v.works.reduce((s, w) => s + (w.partCost || 0) + (w.laborCost || 0), 0) * 1.18);
   };
 
-  // Calculate bill amount
-  const calculateBillAmount = (vehicle) => {
-    if (!vehicle.works || vehicle.works.length === 0) return 0;
-    const subtotal = vehicle.works.reduce((sum, w) => sum + (w.partCost || 0) + (w.laborCost || 0), 0);
-    return Math.round(subtotal * 1.18); // Include 18% GST
-  };
-
-  // Handle payment
   const handlePayment = () => {
-    if (!paymentForm.cardName || !paymentForm.cardNumber || !paymentForm.expiryDate || !paymentForm.cvv) {
-      alert('Please fill all payment details');
-      return;
-    }
-    
-    // Simulate payment processing
+    if (!paymentForm.cardName || !paymentForm.cardNumber || !paymentForm.expiryDate || !paymentForm.cvv) return;
     setPaymentStatus('processing');
     setTimeout(() => {
       setPaymentStatus('success');
@@ -88,489 +60,220 @@ export default function CustomerDashboard() {
   if (!customerEmail) return null;
 
   return (
-    <div className="cust-layout">
-      {/* ── Sidebar ── */}
-      <aside className="cust-sidebar">
-        <div className="cust-brand">
-          <div className="cust-brand-icon"><CarFront size={20} /></div>
-          <div>
-            <div className="cust-brand-name">Vardhan's Garage</div>
-            <div className="cust-brand-sub">Customer Portal</div>
-          </div>
+    <DashboardLayout
+      role="Customer"
+      subtitle="Service Portal"
+      navItems={NAV_ITEMS.map(i => ({ ...i, badge: myVehicles.length }))}
+      activeNav="vehicles"
+      onNavChange={() => {}}
+      topbarTitle="My Service Vehicles"
+      profileName={customerName}
+      profileSub={customerEmail}
+      onLogout={handleLogout}
+    >
+      {myVehicles.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon"><Car size={32} /></div>
+          <div className="empty-state-title">No vehicles found</div>
+          <div className="empty-state-text">Your service vehicles will appear here</div>
         </div>
+      ) : (
+        <div className="cust-grid">
+          {myVehicles.map((v, i) => {
+            const currentIdx = SERVICE_STEPS.indexOf(v.status);
+            const pct = ((currentIdx + 1) / SERVICE_STEPS.length) * 100;
+            const barColor = v.status === 'QC_PENDING' ? '#f59e0b' :
+              (v.status === 'READY_FOR_DELIVERY' || v.status === 'DELIVERED') ? '#10b981' : '#6366f1';
+            const billAmount = calculateBillAmount(v);
 
-        <nav className="cust-nav">
-          <div className="cust-nav-item active">
-            <Car size={18} /> My Vehicles
-            {myVehicles.length > 0 && <span className="cust-nav-badge">{myVehicles.length}</span>}
-          </div>
-        </nav>
-
-        <div className="cust-sidebar-footer">
-          <div className="cust-profile">
-            <div className="cust-profile-avatar">{customerName.charAt(0)}</div>
-            <div>
-              <div className="cust-profile-name">{customerName}</div>
-              <div className="cust-profile-email">{customerEmail}</div>
-            </div>
-          </div>
-          <button className="cust-logout-btn" onClick={handleLogout}>
-            <LogOut size={16} /> Logout
-          </button>
-        </div>
-      </aside>
-
-      {/* ── Main ── */}
-      <main className="cust-main">
-        {/* Top bar */}
-        <div className="cust-topbar">
-          <div>
-            <div className="cust-topbar-title">My Service Vehicles</div>
-            <div className="cust-topbar-sub">Track your vehicle service status</div>
-          </div>
-          <div className="cust-topbar-right">
-            <span className="cust-role-tag">Customer</span>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="cust-content">
-          {myVehicles.length === 0 ? (
-            <div className="cust-empty">
-              <Car size={48} />
-              <p>No vehicles found</p>
-              <span>Your service vehicles will appear here</span>
-            </div>
-          ) : (
-            <div className="cust-vehicles-grid">
-              {myVehicles.map(v => {
-                const statusInfo = getStatusInfo(v.status);
-                const billAmount = calculateBillAmount(v);
-                const isReadyForDelivery = v.status === 'READY_FOR_DELIVERY';
-                
-                return (
-                  <div key={v.id} className="cust-vehicle-card">
-                    {/* Vehicle header */}
-                    <div className="cust-vehicle-header">
-                      <div>
-                        <div className="cust-vehicle-plate">{v.plate}</div>
-                        <div className="cust-vehicle-model">{v.makeModel}</div>
-                      </div>
-                      <span className="cust-status-badge" style={{ background: statusInfo.color + '22', color: statusInfo.color }}>
-                        {statusInfo.label}
-                      </span>
-                    </div>
-
-                    {/* Progress bar */}
-                    {(() => {
-                      const statuses = ['CHECKED_IN', 'WAITING_FOR_ADVISOR', 'IN_SERVICE', 'QC_PENDING', 'READY_FOR_DELIVERY', 'DELIVERED'];
-                      const currentIdx = statuses.indexOf(v.status);
-                      const progressPercent = ((currentIdx + 1) / statuses.length) * 100;
-                      
-                      let barColor = '#ef4444'; // red for checked_in, waiting, in_service
-                      if (v.status === 'QC_PENDING') barColor = '#f59e0b'; // yellow for qc_pending
-                      if (v.status === 'READY_FOR_DELIVERY' || v.status === 'DELIVERED') barColor = '#10b981'; // green for ready and delivered
-                      
-                      return (
-                        <div className="cust-progress-section">
-                          <div className="cust-progress-bar-container">
-                            <div className="cust-progress-bar-background">
-                              <div 
-                                className="cust-progress-bar-fill" 
-                                style={{ 
-                                  width: `${progressPercent}%`,
-                                  backgroundColor: barColor
-                                }}
-                              />
-                            </div>
-                            <div className="cust-progress-percentage">{progressPercent.toFixed(0)}%</div>
-                          </div>
-                          <div className="cust-progress-labels">
-                            {['CHECKED_IN', 'WAITING_FOR_ADVISOR', 'IN_SERVICE', 'QC_PENDING', 'READY_FOR_DELIVERY', 'DELIVERED'].map((status, idx) => (
-                              <div key={status} className={`cust-progress-label ${v.status === status ? 'active' : ''}`}>
-                                <span className="cust-label-text">{status.replace(/_/g, ' ')}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })()}
-
-                    {/* Vehicle info */}
-                    <div className="cust-vehicle-info">
-                      <div className="cust-info-row">
-                        <span className="cust-info-label">Check-in Date</span>
-                        <span className="cust-info-value">{v.date}</span>
-                      </div>
-                      <div className="cust-info-row">
-                        <span className="cust-info-label">Check-in Time</span>
-                        <span className="cust-info-value">{v.time}</span>
-                      </div>
-                      {v.assignedAdvisor && (
-                        <div className="cust-info-row">
-                          <span className="cust-info-label">Service Advisor</span>
-                          <span className="cust-info-value">{v.assignedAdvisor}</span>
-                        </div>
-                      )}
-                      {v.complaint && (
-                        <div className="cust-info-row">
-                          <span className="cust-info-label">Issue</span>
-                          <span className="cust-info-value">{v.complaint}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Work summary */}
-                    {v.works && v.works.length > 0 && (
-                      <div className="cust-work-summary">
-                        <div className="cust-work-count">{v.works.length} service(s) performed</div>
-                        <div className="cust-work-cost">
-                          Total: <strong>₹{v.works.reduce((sum, w) => sum + (w.partCost || 0) + (w.laborCost || 0), 0)}</strong>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Action buttons */}
-                    <div className="cust-vehicle-actions">
-                      <button className="cust-detail-btn" onClick={() => setSelectedVehicle(v)}>
-                        <Eye size={16} /> View Details
-                      </button>
-                      {isReadyForDelivery && (
-                        <button className="cust-bill-btn" onClick={() => {
-                          setSelectedVehicle(v);
-                          setShowBillModal(true);
-                        }}>
-                          <Download size={16} /> View Bill
-                        </button>
-                      )}
-                    </div>
+            return (
+              <motion.div key={v.id} className="section-card cust-card"
+                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
+                {/* Header */}
+                <div className="cust-card-header">
+                  <div>
+                    <div className="cust-card-plate">{v.plate}</div>
+                    <div className="cust-card-model">{v.makeModel}</div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </main>
-
-      {/* ── Vehicle Details Modal ── */}
-      {selectedVehicle && !showBillModal && (
-        <div className="cust-modal-overlay" onClick={() => setSelectedVehicle(null)}>
-          <div className="cust-modal" onClick={e => e.stopPropagation()}>
-            <div className="cust-modal-header">
-              <div>
-                <div className="cust-modal-title">{selectedVehicle.plate} - {selectedVehicle.makeModel}</div>
-                <div className="cust-modal-sub">Service Details</div>
-              </div>
-              <button className="cust-modal-close" onClick={() => setSelectedVehicle(null)}><X size={20} /></button>
-            </div>
-
-            <div className="cust-modal-content">
-              {/* Vehicle Info */}
-              <div className="cust-modal-section">
-                <div className="cust-modal-section-title">Vehicle Information</div>
-                <div className="cust-modal-info-grid">
-                  <div className="cust-info-item">
-                    <span className="cust-info-label">Registration</span>
-                    <span className="cust-info-value">{selectedVehicle.plate}</span>
-                  </div>
-                  <div className="cust-info-item">
-                    <span className="cust-info-label">Model</span>
-                    <span className="cust-info-value">{selectedVehicle.makeModel}</span>
-                  </div>
-                  <div className="cust-info-item">
-                    <span className="cust-info-label">Mileage</span>
-                    <span className="cust-info-value">{selectedVehicle.mileage || 'N/A'}</span>
-                  </div>
-                  <div className="cust-info-item">
-                    <span className="cust-info-label">Status</span>
-                    <span className="cust-status-badge" style={{ background: STATUS_COLORS[selectedVehicle.status] + '22', color: STATUS_COLORS[selectedVehicle.status] }}>
-                      {selectedVehicle.status.replace(/_/g, ' ')}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Service Info */}
-              <div className="cust-modal-section">
-                <div className="cust-modal-section-title">Service Information</div>
-                <div className="cust-modal-info-grid">
-                  <div className="cust-info-item">
-                    <span className="cust-info-label">Check-in Date</span>
-                    <span className="cust-info-value">{selectedVehicle.date}</span>
-                  </div>
-                  <div className="cust-info-item">
-                    <span className="cust-info-label">Check-in Time</span>
-                    <span className="cust-info-value">{selectedVehicle.time}</span>
-                  </div>
-                  <div className="cust-info-item">
-                    <span className="cust-info-label">Service Advisor</span>
-                    <span className="cust-info-value">{selectedVehicle.assignedAdvisor || 'Not assigned'}</span>
-                  </div>
-                  <div className="cust-info-item">
-                    <span className="cust-info-label">Issue</span>
-                    <span className="cust-info-value">{selectedVehicle.complaint || 'No complaint noted'}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Work Performed */}
-              {selectedVehicle.works && selectedVehicle.works.length > 0 && (
-                <div className="cust-modal-section">
-                  <div className="cust-modal-section-title">Work Performed</div>
-                  <div className="cust-work-list">
-                    {selectedVehicle.works.map((w, idx) => (
-                      <div key={idx} className="cust-work-item">
-                        <div className="cust-work-header">
-                          <span className="cust-work-service">{w.serviceName}</span>
-                          <span className="cust-work-time">{w.timestamp}</span>
-                        </div>
-                        {w.partName && (
-                          <div className="cust-work-detail">
-                            <span>Part: {w.partName}</span>
-                            <span>Qty: {w.quantity}</span>
-                            <span>₹{w.partCost}</span>
-                          </div>
-                        )}
-                        <div className="cust-work-cost">
-                          <span>Labor: ₹{w.laborCost}</span>
-                          <span className="cust-work-total">Total: ₹{(w.partCost || 0) + (w.laborCost || 0)}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="cust-work-summary-box">
-                    <span>Total Work Cost:</span>
-                    <span className="cust-work-total-amount">₹{selectedVehicle.works.reduce((sum, w) => sum + (w.partCost || 0) + (w.laborCost || 0), 0)}</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Status History */}
-              {selectedVehicle.statusHistory && selectedVehicle.statusHistory.length > 0 && (
-                <div className="cust-modal-section">
-                  <div className="cust-modal-section-title">Status History</div>
-                  <div className="cust-history-list">
-                    {selectedVehicle.statusHistory.map((h, i) => (
-                      <div key={i} className="cust-history-item">
-                        <span className="cust-history-dot" style={{ background: STATUS_COLORS[h.status] }} />
-                        <span className="cust-history-status">{h.status.replace(/_/g, ' ')}</span>
-                        <span className="cust-history-time">{h.time}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Action buttons */}
-              <div className="cust-modal-actions">
-                {selectedVehicle.status === 'READY_FOR_DELIVERY' && (
-                  <button className="cust-pay-btn" onClick={() => {
-                    setShowBillModal(true);
-                  }}>
-                    <CreditCard size={16} /> View & Pay Bill
-                  </button>
-                )}
-                <button className="cust-close-btn" onClick={() => setSelectedVehicle(null)}>
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Bill Modal ── */}
-      {showBillModal && selectedVehicle && (
-        <div className="cust-modal-overlay" onClick={() => setShowBillModal(false)}>
-          <div className="cust-modal cust-bill-modal" onClick={e => e.stopPropagation()}>
-            <div className="cust-modal-header">
-              <div>
-                <div className="cust-modal-title">Service Bill</div>
-                <div className="cust-modal-sub">{selectedVehicle.plate} - {selectedVehicle.makeModel}</div>
-              </div>
-              <button className="cust-modal-close" onClick={() => setShowBillModal(false)}><X size={20} /></button>
-            </div>
-
-            <div className="cust-modal-content">
-              <div className="cust-bill">
-                <div className="cust-bill-header">
-                  <div className="cust-bill-shop">
-                    <div className="cust-bill-shop-name">Vardhan's Garage</div>
-                    <div className="cust-bill-shop-sub">Professional Service</div>
-                  </div>
+                  <span className={`status-badge ${getStatusClass(v.status)}`}>{getStatusLabel(v.status)}</span>
                 </div>
 
-                <div className="cust-bill-info">
-                  <div className="cust-bill-row">
-                    <span>Vehicle:</span>
-                    <span>{selectedVehicle.plate} - {selectedVehicle.makeModel}</span>
+                {/* Progress */}
+                <div className="cust-progress">
+                  <div className="cust-progress-bar-wrap">
+                    <motion.div className="cust-progress-bar" initial={{ width: 0 }} animate={{ width: `${pct}%` }}
+                      style={{ background: barColor }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} />
                   </div>
-                  <div className="cust-bill-row">
-                    <span>Customer:</span>
-                    <span>{customerName}</span>
-                  </div>
-                  <div className="cust-bill-row">
-                    <span>Email:</span>
-                    <span>{customerEmail}</span>
-                  </div>
-                  <div className="cust-bill-row">
-                    <span>Date:</span>
-                    <span>{selectedVehicle.date}</span>
-                  </div>
+                  <div className="cust-progress-pct">{pct.toFixed(0)}%</div>
                 </div>
 
-                <div className="cust-bill-items">
-                  <div className="cust-bill-items-header">
-                    <span>Service</span>
-                    <span>Amount</span>
-                  </div>
-                  {selectedVehicle.works && selectedVehicle.works.map((w, idx) => (
-                    <div key={idx} className="cust-bill-item">
-                      <span>{w.serviceName} {w.partName ? `(${w.partName} x${w.quantity})` : ''}</span>
-                      <span>₹{(w.partCost || 0) + (w.laborCost || 0)}</span>
+                <div className="cust-progress-steps">
+                  {SERVICE_STEPS.map((step, idx) => (
+                    <div key={step} className={`cust-step ${idx <= currentIdx ? 'done' : ''} ${step === v.status ? 'current' : ''}`}>
+                      <div className="cust-step-dot" />
+                      <span>{step.replace(/_/g, ' ')}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="cust-bill-totals">
-                  {(() => {
-                    const subtotal = selectedVehicle.works ? selectedVehicle.works.reduce((sum, w) => sum + (w.partCost || 0) + (w.laborCost || 0), 0) : 0;
-                    const gst = Math.round(subtotal * 0.18);
-                    const total = subtotal + gst;
-                    return (
-                      <>
-                        <div className="cust-bill-total-row">
-                          <span>Subtotal:</span>
-                          <span>₹{subtotal}</span>
-                        </div>
-                        <div className="cust-bill-total-row">
-                          <span>GST (18%):</span>
-                          <span>₹{gst}</span>
-                        </div>
-                        <div className="cust-bill-total-row cust-bill-grand-total">
-                          <span>Total Amount Due:</span>
-                          <span>₹{total}</span>
-                        </div>
-                      </>
-                    );
-                  })()}
+                {/* Info */}
+                <div className="cust-info-grid">
+                  <div className="cust-info-row"><span>Check-in</span><span>{v.date} · {v.time}</span></div>
+                  {v.assignedAdvisor && <div className="cust-info-row"><span>Advisor</span><span>{v.assignedAdvisor}</span></div>}
+                  {v.complaint && <div className="cust-info-row"><span>Issue</span><span>{v.complaint}</span></div>}
                 </div>
-              </div>
 
-              {/* Payment section */}
-              <div className="cust-payment-section">
-                <button className="cust-pay-now-btn" onClick={() => {
-                  const subtotal = selectedVehicle.works ? selectedVehicle.works.reduce((sum, w) => sum + (w.partCost || 0) + (w.laborCost || 0), 0) : 0;
-                  const total = Math.round(subtotal * 1.18);
-                  setPaymentForm({ ...paymentForm, amount: total });
-                  setShowPaymentModal(true);
-                }}>
-                  <CreditCard size={16} /> Pay Now
-                </button>
-              </div>
-            </div>
-          </div>
+                {/* Work summary */}
+                {v.works && v.works.length > 0 && (
+                  <div className="cust-work-summary">
+                    <div className="cust-work-meta">
+                      <span>{v.works.length} service(s)</span>
+                      <span className="cust-work-cost">₹{billAmount}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="cust-card-actions">
+                  <button className="btn-secondary btn-sm" onClick={() => setSelectedVehicle(selectedVehicle?.id === v.id ? null : v)}>
+                    <Eye size={14} /> {selectedVehicle?.id === v.id ? 'Hide' : 'Details'}
+                  </button>
+                  {v.status === 'READY_FOR_DELIVERY' && v.works?.length > 0 && (
+                    <button className="btn-primary btn-sm" onClick={() => { setSelectedVehicle(v); setShowBillModal(true); }}>
+                      <CreditCard size={14} /> View Bill
+                    </button>
+                  )}
+                </div>
+
+                {/* Detail expand */}
+                <AnimatePresence>
+                  {selectedVehicle?.id === v.id && !showBillModal && (
+                    <motion.div className="cust-detail" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
+                      {v.statusHistory?.length > 0 && (
+                        <div className="cust-detail-section">
+                          <div className="cust-detail-title">Status Timeline</div>
+                          {v.statusHistory.map((h, j) => (
+                            <div key={j} className="cust-timeline-row">
+                              <span className={`cust-timeline-dot ${getStatusClass(h.status)}`} />
+                              <span>{h.status.replace(/_/g, ' ')}</span>
+                              <span className="cust-timeline-time">{h.time}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {v.works && v.works.length > 0 && (
+                        <div className="cust-detail-section">
+                          <div className="cust-detail-title">Work Performed</div>
+                          {v.works.map((w, idx) => (
+                            <div key={idx} className="cust-work-row">
+                              <span>{w.serviceName}{w.partName ? ` — ${w.partName}` : ''}</span>
+                              <span>₹{(w.partCost || 0) + (w.laborCost || 0)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            );
+          })}
         </div>
       )}
 
-      {/* ── Payment Modal ── */}
-      {showPaymentModal && selectedVehicle && (
-        <div className="cust-modal-overlay" onClick={() => !paymentStatus && setShowPaymentModal(false)}>
-          <div className="cust-modal cust-payment-modal" onClick={e => e.stopPropagation()}>
-            <div className="cust-modal-header">
-              <div>
-                <div className="cust-modal-title">Payment Details</div>
-                <div className="cust-modal-sub">Amount Due: ₹{paymentForm.amount}</div>
+      {/* Bill Modal */}
+      <AnimatePresence>
+        {showBillModal && selectedVehicle && (
+          <motion.div className="modal-overlay" onClick={() => { setShowBillModal(false); setShowPaymentModal(false); }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="modal-card cust-bill-modal" onClick={e => e.stopPropagation()}
+              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}>
+              <div className="modal-header">
+                <h3 className="modal-title">Service Bill</h3>
+                <button className="modal-close" onClick={() => { setShowBillModal(false); setShowPaymentModal(false); }}><X size={18} /></button>
               </div>
-              {!paymentStatus && (
-                <button className="cust-modal-close" onClick={() => setShowPaymentModal(false)}><X size={20} /></button>
-              )}
-            </div>
 
-            <div className="cust-modal-content">
-              {paymentStatus === 'processing' && (
-                <div className="cust-payment-processing">
-                  <div className="cust-spinner" />
-                  <p>Processing Payment...</p>
-                </div>
-              )}
-
-              {paymentStatus === 'success' && (
-                <div className="cust-payment-success">
-                  <CheckCircle2 size={48} />
-                  <p>Payment Successful!</p>
-                  <span>Your bill has been paid successfully</span>
-                </div>
-              )}
-
-              {!paymentStatus && (
-                <div className="cust-payment-form">
-                  <div className="cust-field">
-                    <label>Cardholder Name</label>
-                    <input
-                      type="text"
-                      placeholder="John Doe"
-                      value={paymentForm.cardName}
-                      onChange={e => setPaymentForm({ ...paymentForm, cardName: e.target.value })}
-                    />
+              {!showPaymentModal ? (
+                <div className="cust-bill-body">
+                  <div className="cust-bill-section">
+                    <div className="cust-bill-row"><span>Vehicle</span><span>{selectedVehicle.plate} — {selectedVehicle.makeModel}</span></div>
+                    <div className="cust-bill-row"><span>Date</span><span>{selectedVehicle.date}</span></div>
+                    <div className="cust-bill-row"><span>Advisor</span><span>{selectedVehicle.assignedAdvisor || 'N/A'}</span></div>
                   </div>
 
-                  <div className="cust-field">
-                    <label>Card Number</label>
-                    <input
-                      type="text"
-                      placeholder="1234 5678 9012 3456"
-                      maxLength="19"
-                      value={paymentForm.cardNumber}
-                      onChange={e => {
-                        let val = e.target.value.replace(/\s/g, '');
-                        val = val.replace(/(\d{4})/g, '$1 ').trim();
-                        setPaymentForm({ ...paymentForm, cardNumber: val });
-                      }}
-                    />
-                  </div>
-
-                  <div className="cust-field-row">
-                    <div className="cust-field">
-                      <label>Expiry Date</label>
-                      <input
-                        type="text"
-                        placeholder="MM/YY"
-                        maxLength="5"
-                        value={paymentForm.expiryDate}
-                        onChange={e => {
-                          let val = e.target.value.replace(/\D/g, '');
-                          if (val.length >= 2) val = val.slice(0, 2) + '/' + val.slice(2, 4);
-                          setPaymentForm({ ...paymentForm, expiryDate: val });
-                        }}
-                      />
+                  {selectedVehicle.works && selectedVehicle.works.length > 0 && (
+                    <div className="cust-bill-section">
+                      <div className="table-wrap">
+                        <div className="table-header cust-bill-table-header"><span>Service</span><span>Amount</span></div>
+                        {selectedVehicle.works.map((w, idx) => (
+                          <div key={idx} className="table-row cust-bill-table-row">
+                            <span>{w.serviceName}{w.partName ? ` (${w.partName} x${w.quantity})` : ''}</span>
+                            <span>₹{(w.partCost || 0) + (w.laborCost || 0)}</span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div className="cust-field">
-                      <label>CVV</label>
-                      <input
-                        type="text"
-                        placeholder="123"
-                        maxLength="3"
-                        value={paymentForm.cvv}
-                        onChange={e => setPaymentForm({ ...paymentForm, cvv: e.target.value.replace(/\D/g, '') })}
-                      />
-                    </div>
+                  )}
+
+                  <div className="cust-bill-totals">
+                    {(() => {
+                      const subtotal = selectedVehicle.works ? selectedVehicle.works.reduce((s, w) => s + (w.partCost || 0) + (w.laborCost || 0), 0) : 0;
+                      const gst = Math.round(subtotal * 0.18);
+                      return (
+                        <>
+                          <div className="cust-bill-total-row"><span>Subtotal</span><span>₹{subtotal}</span></div>
+                          <div className="cust-bill-total-row"><span>GST (18%)</span><span>₹{gst}</span></div>
+                          <div className="cust-bill-total-row grand"><span>Total</span><span>₹{subtotal + gst}</span></div>
+                        </>
+                      );
+                    })()}
                   </div>
 
-                  <div className="cust-payment-buttons">
-                    <button className="cust-pay-submit-btn" onClick={handlePayment}>
-                      <CreditCard size={16} /> Pay ₹{paymentForm.amount}
-                    </button>
-                    <button className="cust-cancel-btn" onClick={() => setShowPaymentModal(false)}>
-                      Cancel
-                    </button>
-                  </div>
+                  <button className="btn-primary" style={{ width: '100%', marginTop: 12 }}
+                    onClick={() => { setPaymentForm({ ...paymentForm, amount: calculateBillAmount(selectedVehicle) }); setShowPaymentModal(true); }}>
+                    <CreditCard size={16} /> Pay Now <ArrowRight size={16} />
+                  </button>
+                </div>
+              ) : (
+                <div className="cust-payment-body">
+                  {paymentStatus === 'success' ? (
+                    <motion.div className="cust-payment-success" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                      <CheckCircle2 size={48} />
+                      <h3>Payment Successful</h3>
+                      <p>₹{paymentForm.amount}</p>
+                    </motion.div>
+                  ) : paymentStatus === 'processing' ? (
+                    <div className="cust-payment-processing">
+                      <div className="login-spinner" style={{ width: 36, height: 36 }} />
+                      <p>Processing payment...</p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="cust-payment-amount">
+                        <span>Amount</span>
+                        <span className="cust-payment-value">₹{paymentForm.amount}</span>
+                      </div>
+                      <div className="form-field"><label className="form-label">Cardholder Name</label>
+                        <input className="form-input" value={paymentForm.cardName} onChange={e => setPaymentForm({ ...paymentForm, cardName: e.target.value })} placeholder="John Doe" /></div>
+                      <div className="form-field"><label className="form-label">Card Number</label>
+                        <input className="form-input" value={paymentForm.cardNumber} onChange={e => setPaymentForm({ ...paymentForm, cardNumber: e.target.value })} placeholder="4242 4242 4242 4242" /></div>
+                      <div className="grid-2">
+                        <div className="form-field"><label className="form-label">Expiry</label>
+                          <input className="form-input" value={paymentForm.expiryDate} onChange={e => setPaymentForm({ ...paymentForm, expiryDate: e.target.value })} placeholder="MM/YY" /></div>
+                        <div className="form-field"><label className="form-label">CVV</label>
+                          <input className="form-input" type="password" value={paymentForm.cvv} onChange={e => setPaymentForm({ ...paymentForm, cvv: e.target.value })} placeholder="***" /></div>
+                      </div>
+                      <button className="btn-primary" style={{ width: '100%', marginTop: 8 }} onClick={handlePayment}>
+                        <CreditCard size={16} /> Confirm Payment
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </DashboardLayout>
   );
 }

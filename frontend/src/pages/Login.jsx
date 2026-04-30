@@ -1,55 +1,57 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { 
-  CarFront, 
-  IdCard, 
-  Wrench, 
-  Headset, 
-  ShieldCheck, 
+import {
+  CarFront,
+  IdCard,
+  Wrench,
+  Headset,
+  ShieldCheck,
   User,
-  ArrowRight
+  ArrowRight,
+  Lock,
+  Mail,
+  Sparkles,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import './Login.css';
 
 const roles = [
-  { id: 'admin', label: 'Admin', icon: IdCard },
-  { id: 'advisor', label: 'Advisor', icon: Wrench },
-  { id: 'reception', label: 'Reception', icon: Headset },
-  { id: 'security', label: 'Security', icon: ShieldCheck },
-  { id: 'customer', label: 'Customer', icon: User },
+  { id: 'admin', label: 'Admin', icon: IdCard, gradient: 'linear-gradient(135deg, #667eea, #764ba2)' },
+  { id: 'advisor', label: 'Advisor', icon: Wrench, gradient: 'linear-gradient(135deg, #f093fb, #f5576c)' },
+  { id: 'reception', label: 'Reception', icon: Headset, gradient: 'linear-gradient(135deg, #4facfe, #00f2fe)' },
+  { id: 'security', label: 'Security', icon: ShieldCheck, gradient: 'linear-gradient(135deg, #43e97b, #38f9d7)' },
+  { id: 'customer', label: 'Customer', icon: User, gradient: 'linear-gradient(135deg, #fa709a, #fee140)' },
 ];
 
 const containerVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { 
-    opacity: 1, 
-    y: 0,
-    transition: { 
-      duration: 0.6, 
-      ease: [0.22, 1, 0.36, 1],
-      staggerChildren: 0.1
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      duration: 0.8,
+      ease: [0.16, 1, 0.3, 1],
+      staggerChildren: 0.08
     }
   }
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 15 },
-  visible: { 
-    opacity: 1, 
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
     y: 0,
-    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] }
+    transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] }
   }
 };
 
-// Static credentials per role
 const CREDENTIALS = {
   security: { email: 'security@work', password: '123', path: '/security' },
-  admin:    { email: 'manager@work',  password: '123', path: '/manager'  },
+  admin: { email: 'manager@work', password: '123', path: '/manager' },
   reception: { email: 'reception@work', password: '123', path: '/reception' },
 };
 
-// Load advisor credentials from staff in localStorage
 function getAdvisorCredentials() {
   try {
     const staff = JSON.parse(localStorage.getItem('vsm_staff') || '[]');
@@ -63,160 +65,235 @@ function getAdvisorCredentials() {
   }
 }
 
+const PARTICLE_STYLES = Array.from({ length: 30 }).map(() => ({
+  left: `${Math.random() * 100}%`,
+  top: `${Math.random() * 100}%`,
+  animationDelay: `${Math.random() * 8}s`,
+  animationDuration: `${6 + Math.random() * 10}s`,
+  width: `${2 + Math.random() * 3}px`,
+  height: `${2 + Math.random() * 3}px`,
+  opacity: 0.15 + Math.random() * 0.25,
+}));
+
+function FloatingParticles() {
+  return (
+    <div className="login-particles">
+      {PARTICLE_STYLES.map((style, i) => (
+        <div key={i} className="login-particle" style={style} />
+      ))}
+    </div>
+  );
+}
+
 const Login = () => {
   const [selectedRole, setSelectedRole] = useState('admin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setError('');
-    
-    // Check static credentials first
-    let cred = CREDENTIALS[selectedRole];
-    
-    // If advisor role, check dynamic advisor credentials
-    if (!cred && selectedRole === 'advisor') {
-      const advisorCreds = getAdvisorCredentials();
-      cred = advisorCreds[email];
-    }
-    
-    // If customer role, check if customer exists in vehicles
-    if (!cred && selectedRole === 'customer') {
-      try {
-        const vehicles = JSON.parse(localStorage.getItem('vsm_vehicles') || '[]');
-        const customerVehicle = vehicles.find(v => v.email === email);
-        if (customerVehicle && password === '123') {
-          cred = { 
-            email: email, 
-            password: '123', 
-            path: '/customer',
-            customerName: customerVehicle.fullName
-          };
+    setIsLoading(true);
+
+    setTimeout(() => {
+      let cred = CREDENTIALS[selectedRole];
+
+      if (!cred && selectedRole === 'advisor') {
+        const advisorCreds = getAdvisorCredentials();
+        cred = advisorCreds[email];
+      }
+
+      if (!cred && selectedRole === 'customer') {
+        try {
+          const vehicles = JSON.parse(localStorage.getItem('vsm_vehicles') || '[]');
+          const customerVehicle = vehicles.find(v => v.email === email);
+          if (customerVehicle && password === '123') {
+            cred = {
+              email,
+              password: '123',
+              path: '/customer',
+              customerName: customerVehicle.fullName
+            };
+          }
+        } catch { /* continue */ }
+      }
+
+      if (!cred) {
+        setError('Invalid credentials. Please check your email and password.');
+        setIsLoading(false);
+        return;
+      }
+      if (email === cred.email && password === cred.password) {
+        if (cred.advisorId) {
+          localStorage.setItem('currentAdvisorId', cred.advisorId);
+          localStorage.setItem('currentAdvisorName', cred.advisorName);
         }
-      } catch {
-        // Continue to error
+        if (cred.customerName) {
+          localStorage.setItem('currentCustomerEmail', cred.email);
+          localStorage.setItem('currentCustomerName', cred.customerName);
+        }
+        navigate(cred.path);
+      } else {
+        setError('Invalid credentials. Please check your email and password.');
+        setIsLoading(false);
       }
-    }
-    
-    if (!cred) {
-      setError('Invalid email or password.');
-      return;
-    }
-    if (email === cred.email && password === cred.password) {
-      if (cred.advisorId) {
-        localStorage.setItem('currentAdvisorId', cred.advisorId);
-        localStorage.setItem('currentAdvisorName', cred.advisorName);
-      }
-      if (cred.customerName) {
-        localStorage.setItem('currentCustomerEmail', cred.email);
-        localStorage.setItem('currentCustomerName', cred.customerName);
-      }
-      navigate(cred.path);
-    } else {
-      setError('Invalid email or password.');
-    }
+    }, 800);
   };
 
   return (
-    <div className="login-container">
-      <motion.div 
+    <div className="login-page">
+      <FloatingParticles />
+
+      {/* Gradient orbs */}
+      <div className="login-orb login-orb-1" />
+      <div className="login-orb login-orb-2" />
+      <div className="login-orb login-orb-3" />
+
+      {/* Grid lines */}
+      <div className="login-grid-overlay" />
+
+      <motion.div
         className="login-card"
         variants={containerVariants}
         initial="hidden"
         animate="visible"
       >
-        <motion.div className="logo-container" variants={itemVariants}>
-          <CarFront size={28} strokeWidth={2} />
+        {/* Top glow line */}
+        <div className="login-card-glow" />
+
+        <motion.div className="login-brand" variants={itemVariants}>
+          <div className="login-brand-icon">
+            <CarFront size={24} />
+          </div>
+          <div className="login-brand-text">
+            <span className="login-brand-name">Vardhan's</span>
+            <span className="login-brand-label">GARAGE</span>
+          </div>
         </motion.div>
 
-        <motion.h1 className="title" variants={itemVariants}>
-          Sign in to Vardhan's Garage
+        <motion.h1 className="login-title" variants={itemVariants}>
+          Welcome Back
         </motion.h1>
-        
-        <motion.p className="subtitle" variants={itemVariants}>
-          Professional Service Management
+
+        <motion.p className="login-subtitle" variants={itemVariants}>
+          Sign in to access your service management dashboard
         </motion.p>
 
-        <motion.div className="role-section" variants={itemVariants}>
-          <div className="role-label">SELECT YOUR ROLE</div>
-          <div className="roles-container">
+        {/* Role Selector */}
+        <motion.div className="login-roles" variants={itemVariants}>
+          <div className="login-roles-label">SELECT ROLE</div>
+          <div className="login-roles-grid">
             {roles.map((role) => {
               const Icon = role.icon;
               const isActive = selectedRole === role.id;
-              
+
               return (
-                <div 
-                  key={role.id} 
-                  className={`role-item ${isActive ? 'active' : ''}`}
-                  onClick={() => setSelectedRole(role.id)}
+                <motion.div
+                  key={role.id}
+                  className={`login-role-item ${isActive ? 'active' : ''}`}
+                  onClick={() => { setSelectedRole(role.id); setError(''); }}
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
                 >
-                  <div className="role-icon-wrapper">
-                    <AnimatePresence>
-                      {isActive && (
-                        <motion.div
-                          layoutId="active-bg"
-                          className="active-bg"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                        />
-                      )}
-                    </AnimatePresence>
-                    <Icon size={20} strokeWidth={isActive ? 2.5 : 2} style={{ zIndex: 2, position: 'relative' }} />
+                  <div
+                    className="login-role-icon"
+                    style={{ background: isActive ? role.gradient : 'rgba(255,255,255,0.06)' }}
+                  >
+                    <Icon size={16} />
                   </div>
-                  <span className="role-name">{role.label}</span>
-                </div>
+                  <span className="login-role-name">{role.label}</span>
+                  {isActive && (
+                    <motion.div
+                      className="login-role-active-dot"
+                      layoutId="role-dot"
+                      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                    />
+                  )}
+                </motion.div>
               );
             })}
           </div>
         </motion.div>
 
-        <motion.form className="form-wrapper" variants={itemVariants} onSubmit={handleSubmit} style={{ width: '100%' }}>
-          <div className="form-group">
-            <label className="form-label">Email Address or Employee ID</label>
-            <input 
-              type="text" 
-              className="form-input" 
-              placeholder="name@autoservice.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+        {/* Form */}
+        <motion.form className="login-form" onSubmit={handleSubmit} variants={itemVariants}>
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                className="login-error"
+                initial={{ opacity: 0, y: -10, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: 'auto' }}
+                exit={{ opacity: 0, y: -10, height: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                {error}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="login-field">
+            <label className="login-field-label">Email</label>
+            <div className="login-input-wrap">
+              <Mail size={16} className="login-input-icon" />
+              <input
+                type="text"
+                className="login-input"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+              />
+            </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Password</label>
-            <input 
-              type="password" 
-              className="form-input" 
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+          <div className="login-field">
+            <label className="login-field-label">Password</label>
+            <div className="login-input-wrap">
+              <Lock size={16} className="login-input-icon" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                className="login-input"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="login-eye-btn"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
 
-          {error && <p className="login-error">{error}</p>}
-
-          <div className="form-options">
-            <label className="remember-me">
-              <input type="checkbox" className="remember-checkbox" />
-              Remember me
-            </label>
-            <a href="#" className="forgot-password">Forgot password?</a>
-          </div>
-
-          <motion.button 
-            type="submit" 
-            className="submit-btn"
+          <motion.button
+            type="submit"
+            className="login-submit"
+            disabled={isLoading}
             whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
+            whileTap={{ scale: 0.99 }}
           >
-            Continue <ArrowRight size={18} />
+            {isLoading ? (
+              <div className="login-spinner" />
+            ) : (
+              <>
+                <span>Sign In</span>
+                <ArrowRight size={18} />
+              </>
+            )}
           </motion.button>
         </motion.form>
+
+        <motion.div className="login-footer" variants={itemVariants}>
+          <Sparkles size={12} />
+          <span>Premium Service Management Platform</span>
+        </motion.div>
       </motion.div>
     </div>
   );
